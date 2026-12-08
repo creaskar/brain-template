@@ -2,6 +2,12 @@
 
 Every release of the template, newest first. Versions follow [semantic versioning](https://semver.org/): a major version may break a brain, and says how to upgrade. `schema_version` changes only when the shape of `brain.config.yaml` changes, and then the release ships its migration.
 
+## 2.1.0 (unreleased)
+
+- **Another template applied to the same brain keeps its own record**, `.template-files.<name>.json`, next to `.template-files.json`. `pnpm check` compares its files the same way, and fails when a file is in two records or when another template delivers into what only brain-template manages (`scripts/`, `schemas/` and the tooling files).
+
+Upgrading: nothing to do; `copier update` as always.
+
 ## 2.0.0 (2026-12-08)
 
 The first open release. It comes from the private template up to 1.2.0, whose history stays there, without its agent office.

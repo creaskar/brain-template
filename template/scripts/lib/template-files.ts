@@ -67,22 +67,92 @@ export function buildTemplateFiles(root: string): string {
 	return `${JSON.stringify({ $comment: comment, files }, null, "\t")}\n`;
 }
 
-/** Each managed file that is missing, edited, or added where only the template's belong. */
-export function listTemplateFileErrors(root: string): string[] {
+/**
+ * The record of another template applied to the same brain, `.template-files.<name>.json`: the
+ * files that template delivered, compared the same way as this template's own.
+ */
+const OTHER_TEMPLATE_FILES = /^\.template-files\.(.+)\.json$/;
+
+// A name becomes part of a file name and of every message, so it never carries a path.
+const OTHER_TEMPLATE_NAME = /^[a-z][a-z0-9_-]*$/;
+
+type Hashes = Record<string, string>;
+
+function readHashes(path: string): Hashes {
+	return (JSON.parse(readFileSync(path, "utf8")) as { files: Hashes }).files;
+}
+
+/** The files of `hashes` that are missing or no longer the ones the template delivered. */
+function listChangedFiles(root: string, hashes: Hashes, fix: string): string[] {
+	return Object.entries(hashes).flatMap(([rel, hash]) => {
+		const file = join(root, rel);
+		if (!existsSync(file)) return [`${rel}: missing; ${fix}`];
+		return hashFile(file) === hash ? [] : [`${rel}: differs from the template's version; ${fix}`];
+	});
+}
+
+function isManagedPath(rel: string): boolean {
+	return MANAGED_PATHS.some((path) => rel === path || rel.startsWith(`${path}/`));
+}
+
+/** This template's own record: each managed file missing, edited, or added where only its files belong. */
+function listOwnTemplateFileErrors(root: string): string[] {
 	const path = join(root, TEMPLATE_FILES);
 	if (!existsSync(path)) {
 		// A brain that removed both records left the template on purpose (its README says how).
 		if (!existsSync(join(root, ANSWERS_FILE))) return [];
 		return [`${TEMPLATE_FILES} is missing: bring it with copier update`];
 	}
-	const { files } = JSON.parse(readFileSync(path, "utf8")) as { files: Record<string, string> };
-	const changed = Object.entries(files).flatMap(([rel, hash]) => {
-		const file = join(root, rel);
-		if (!existsSync(file)) return [`${rel}: missing; ${FIX}`];
-		return hashFile(file) === hash ? [] : [`${rel}: differs from the template's version; ${FIX}`];
-	});
+	const files = readHashes(path);
 	const added = listManagedFiles(root).filter(
 		(rel) => !(rel in files) && TEMPLATE_ONLY_FOLDERS.some((folder) => rel.startsWith(folder)),
 	);
-	return [...changed, ...added.map((rel) => `${rel}: not from the template; ${FIX}`)];
+	return [
+		...listChangedFiles(root, files, FIX),
+		...added.map((rel) => `${rel}: not from the template; ${FIX}`),
+	];
+}
+
+/**
+ * The records of the other templates: each file changed or missing, each file two records claim, and
+ * each file another template delivers where only this one's belong.
+ */
+function listOtherTemplateFileErrors(root: string): string[] {
+	const errors: string[] = [];
+	const owners = new Map<string, string>();
+	const ownPath = join(root, TEMPLATE_FILES);
+	if (existsSync(ownPath)) {
+		for (const rel of Object.keys(readHashes(ownPath))) owners.set(rel, TEMPLATE_FILES);
+	}
+	const records = readdirSync(root)
+		.filter((name) => name !== TEMPLATE_FILES && OTHER_TEMPLATE_FILES.test(name))
+		.sort();
+	for (const record of records) {
+		const name = OTHER_TEMPLATE_FILES.exec(record)?.[1] ?? "";
+		if (!OTHER_TEMPLATE_NAME.test(name)) {
+			errors.push(`${record}: the template's name must match ${OTHER_TEMPLATE_NAME.source}`);
+			continue;
+		}
+		const hashes = readHashes(join(root, record));
+		const fix = `change it in the template that delivers ${record} and bring it with copier update`;
+		errors.push(...listChangedFiles(root, hashes, fix));
+		for (const rel of Object.keys(hashes)) {
+			if (isManagedPath(rel)) {
+				errors.push(`${rel}: ${record} delivers a file only brain-template manages`);
+			}
+			const owner = owners.get(rel);
+			if (owner)
+				errors.push(`${rel}: in both ${owner} and ${record}; one template manages each file`);
+			else owners.set(rel, record);
+		}
+	}
+	return errors;
+}
+
+/**
+ * Each file a template delivered that is missing, edited, added where only brain-template's belong,
+ * or claimed by two templates.
+ */
+export function listTemplateFileErrors(root: string): string[] {
+	return [...listOwnTemplateFileErrors(root), ...listOtherTemplateFileErrors(root)];
 }

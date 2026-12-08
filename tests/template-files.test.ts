@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import {
 	buildTemplateFiles,
+	hashFile,
 	listTemplateFileErrors,
 	TEMPLATE_FILES,
 } from "../template/scripts/lib/template-files.ts";
@@ -66,5 +67,61 @@ describe("template files", () => {
 		rmSync(join(root, TEMPLATE_FILES));
 		writeFile(root, "scripts/check.ts", "// its own now\n");
 		expect(listTemplateFileErrors(root)).toEqual([]);
+	});
+});
+
+describe("records of other templates", () => {
+	/** A brain with a page another template delivered, and that template's record of it. */
+	function brainWithTeamTemplate(files: Record<string, string> = {}): string {
+		const root = brain();
+		writeFile(root, "50-operations/team.md", "# Team\n");
+		const hashes = { "50-operations/team.md": hashFile(join(root, "50-operations/team.md")) };
+		writeFile(
+			root,
+			".template-files.team.json",
+			JSON.stringify({ files: { ...hashes, ...files } }, null, "\t"),
+		);
+		return root;
+	}
+
+	it("accepts a second record that claims files no other record does", () => {
+		expect(listTemplateFileErrors(brainWithTeamTemplate())).toEqual([]);
+	});
+
+	it("flags a file of another template edited in the brain, as with its own", () => {
+		const root = brainWithTeamTemplate();
+		writeFile(root, "50-operations/team.md", "# Team, edited here\n");
+		expect(listTemplateFileErrors(root)).toEqual([
+			expect.stringMatching(
+				/^50-operations\/team\.md: differs .* the template that delivers \.template-files\.team\.json/,
+			),
+		]);
+	});
+
+	it("flags a file two records claim", () => {
+		const root = brainWithTeamTemplate();
+		const page = { "50-operations/team.md": hashFile(join(root, "50-operations/team.md")) };
+		writeFile(root, ".template-files.sales.json", JSON.stringify({ files: page }));
+		expect(listTemplateFileErrors(root)).toEqual([
+			"50-operations/team.md: in both .template-files.sales.json and .template-files.team.json; one template manages each file",
+		]);
+	});
+
+	it("flags another template delivering into the folders only brain-template manages", () => {
+		const root = brain();
+		const check = { "scripts/check.ts": hashFile(join(root, "scripts/check.ts")) };
+		writeFile(root, ".template-files.team.json", JSON.stringify({ files: check }));
+		expect(listTemplateFileErrors(root)).toEqual([
+			"scripts/check.ts: .template-files.team.json delivers a file only brain-template manages",
+			"scripts/check.ts: in both .template-files.json and .template-files.team.json; one template manages each file",
+		]);
+	});
+
+	it("rejects a record whose template name is not a plain name", () => {
+		const root = brain();
+		writeFile(root, ".template-files.Team.json", JSON.stringify({ files: {} }));
+		expect(listTemplateFileErrors(root)).toEqual([
+			expect.stringMatching(/^\.template-files\.Team\.json: the template's name must match/),
+		]);
 	});
 });

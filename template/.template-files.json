@@ -27,7 +27,7 @@
 		"scripts/lib/review.ts": "a6d9dbf2a9d2a5e2e0541690c125b47e78b2bbc8b55019f6cf446a76eb50c037",
 		"scripts/lib/schemas.ts": "6042ea745387101a14a70ec20da757bf794fd7ebcf619f3671be1ff82459b36a",
 		"scripts/lib/tables.ts": "2f1d788a4aeca3b8e6c59889e26052f5479657e06edd7efe6d8fb70862818863",
-		"scripts/lib/template-files.ts": "57ccaf8bea9c22d133cf9e94c201a6f570f8ad42a54069be7fc379aca1db343e",
+		"scripts/lib/template-files.ts": "7d56c79a22b5a27197ab0dc758028e6ac577d709d1697c5e3ac34bc9d3a673dd",
 		"scripts/repo-sync.ts": "f2f176fab5529b10de620d593d067d45635e7da5fc935bb1c0309b8abfc2e09c",
 		"scripts/review.ts": "a4f59d4e9effc7523163793ebfe9acee50d1eb90b91402f30c8024366df38310",
 		"tsconfig.json": "5373509269bbdb7635e0953d24c53bd022762f12b91465d720d740ef102d2d63"
