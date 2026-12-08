@@ -1,0 +1,10 @@
+---
+description: Answer a question using only what the brain says
+argument-hint: <question>
+---
+
+Answer "$ARGUMENTS" using only this repository.
+
+1. Search `llms.txt` and open the documents involved; for products, `20-product/catalog.yaml`.
+2. Every statement cites its file (`path`). Say when it comes from a `draft` or `deprecated` document.
+3. When the brain does not know, say so and propose the question for `inbox/questions.md`. Never fill in from outside knowledge.

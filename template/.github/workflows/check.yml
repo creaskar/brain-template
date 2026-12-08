@@ -1,0 +1,60 @@
+name: Check
+
+# The brain is checked on every pull request and every push to main: frontmatter, languages,
+# links, catalog, generated files, format and no secrets anywhere in the history.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Brain
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # gitleaks checks every commit, not just the last one: a deleted secret is still in the history.
+          fetch-depth: 0
+
+      # pnpm/action-setup comes before setup-node: `cache: pnpm` needs the binary to find the store.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: package.json
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Brain consistency
+        run: pnpm check
+
+      - name: Types of the scripts
+        run: pnpm typecheck
+
+      - name: Format
+        run: pnpm format:check
+
+      # The binary, pinned and checksum-verified: the official action asks organizations for a license.
+      # The checksum is written here, not downloaded: whoever could swap the archive in the release
+      # could swap the checksums file next to it too.
+      - name: Secrets
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          file="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfLO "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${file}"
+          echo "${GITLEAKS_SHA256}  ${file}" | sha256sum --check -
+          tar -xzf "${file}" gitleaks
+          ./gitleaks git --redact --no-banner .

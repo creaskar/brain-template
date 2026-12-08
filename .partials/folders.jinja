@@ -1,0 +1,54 @@
+{#- What each folder keeps. Its READMEs read it and the root one does not repeat it. -#}
+{%- set FOLDERS = {
+	"00-company": {
+		"title": "Company",
+		"intro": "Who the company is and how it works.",
+		"holds": ["Identity: mission, vision and values", "Team structure and who owns what", "How the company works: rituals, tools and channels"],
+		"rules": ["People appear by role, never with personal data."],
+	},
+	"10-brand": {
+		"title": "Brand",
+		"intro": "The brand kit: the single source for voice, naming, logos and design tokens.",
+		"holds": ["Voice and tone, and how products are named", "Logos and pieces in `assets/`", "Design tokens in `tokens/`, in W3C Design Tokens (DTCG) format"],
+		"rules": ["Each repository copies the files it needs and says where they come from.", "What code consumes (colors, type, spacing) is JSON, never prose."],
+	},
+	"20-product": {
+		"title": "Products",
+		"intro": "Every product of the company, from an idea to one in production.",
+		"holds": ["`catalog.yaml`: every product with its category, status, owner, repository and dependencies", "One folder per product in `building`, `beta` or `live`, with its `overview.md`"],
+		"rules": ["A product in `idea` or `planned` lives only in the catalog: no empty folders.", "The table and the diagram below come from `catalog.yaml` (`pnpm generate`)."],
+	},
+	"30-architecture": {
+		"title": "Architecture",
+		"intro": "How products and repositories fit together.",
+		"holds": ["Map of repositories and what each one owns", "Integrations between products and with outside services", "Data flows and where each piece of data lives"],
+		"rules": ["What a single repository says about itself is generated in `_generated/`, not written here."],
+	},
+	"40-engineering": {
+		"title": "Engineering",
+		"intro": "Conventions shared by every repository.",
+		"holds": ["How repositories are named, presented, branched and registered", "Code style, naming and commits", "Review, testing and release practices", "Security rules every repository follows"],
+		"rules": ["Only what applies to more than one repository; the rest lives in that repository.", "This is the folder that may be published to client projects: keep it free of internal details."],
+	},
+	"50-operations": {
+		"title": "Operations",
+		"intro": "How the company runs its systems and its day to day.",
+		"holds": ["Environments and who can reach them", "Processes: onboarding, releases, support", "Runbooks for incidents, each with its trigger and its steps"],
+		"rules": ["Never credentials: say where they live, not what they are."],
+	},
+	"60-clients": {
+		"title": "Clients",
+		"intro": "One folder per client, with what working with them requires.",
+		"holds": ["`<client>/overview.md`: contract scope, contacts by role, status, and where the client's repository and brain live", "The work owed to the client before its project exists (onboarding, migration)"],
+		"rules": ["Everything here is `confidential` and never leaves this repository.", "No personal data: contacts appear by role.", "A client's own brain lives in the client's organization, never here.", "Once the client's project exists, its pending work moves to that repository and its context to its brain; this folder keeps the relationship and the links."],
+	},
+	"70-decisions": {
+		"title": "Decisions",
+		"intro": "Architecture and business decisions, as numbered records (ADR).",
+		"holds": ["`NNNN-title.md`: context, decision, consequences and the date it was taken"],
+		"rules": ["A decision is immutable: a new one replaces it, and the old one becomes `deprecated` with `superseded_by`.", "Only decisions that cross repositories or concern the business; a repository keeps its own."],
+	},
+} -%}
+{#- The same text as `CATALOG_LABELS.empty` in scripts/lib/generated.ts: the brain is born with the
+    block already generated, and the rendered brain's `pnpm check` in CI fails if they drift. -#}
+{%- set EMPTY_CATALOG = "No products yet: add them to `catalog.yaml`." -%}

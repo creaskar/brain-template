@@ -1,0 +1,7 @@
+# LF everywhere: Copier copies files as they are, and a CRLF from git would reach every brain.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.pdf binary

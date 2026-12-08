@@ -1,0 +1,17 @@
+# The same values as .prettierrc, for what Prettier does not format (the Jinja templates) and
+# for the indentation the editor adds while typing.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = tab
+indent_size = 2
+
+[*.{md,md.jinja}]
+trim_trailing_whitespace = false
+
+[*.{yml,yaml,yml.jinja,yaml.jinja}]
+indent_style = space

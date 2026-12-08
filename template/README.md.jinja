@@ -1,0 +1,77 @@
+# {{ company_name }} · Brain
+
+{{ description }}
+
+The context of {{ company_name }} in one place: identity, brand, products, architecture, decisions, operations{% if has_clients %} and clients{% endif %}. People read it on GitHub and AI agents read it as local files.
+
+## Structure
+
+- [`00-company/`](00-company/README.md): identity, mission, team and how the company works.
+- [`10-brand/`](10-brand/README.md): voice, naming, logo, assets and design tokens.
+- [`20-product/`](20-product/README.md): the product catalog and one folder per product with code.
+- [`30-architecture/`](30-architecture/README.md): how products and repositories fit together.
+- [`40-engineering/`](40-engineering/README.md): conventions shared by every repository.
+- [`50-operations/`](50-operations/README.md): environments, processes and runbooks.
+{%- if has_clients %}
+- [`60-clients/`](60-clients/README.md): one folder per client.
+{%- endif %}
+- [`70-decisions/`](70-decisions/README.md): numbered, immutable decisions (ADR).
+- [`_generated/`](_generated/README.md): what the repositories say about themselves; written only by automation.
+- [`inbox/`](inbox/README.md): raw material waiting to be distilled.
+
+## Visibility
+
+Each folder declares in [`brain.config.yaml`](brain.config.yaml) the most open visibility a document in it may have. A document may be more closed than its folder, never more open, and `pnpm check` enforces it.
+
+- **`public`:** anyone reads it, and it may go to public repositories, the website and client projects.
+- **`internal`:** the {{ company_name }} team reads it, and it may go to the company's own repositories and products, never to a client project.
+- **`confidential`:** whoever works with that client reads it, and it never leaves this repository.
+
+## How to use it
+
+```mermaid
+flowchart LR
+    I["inbox/"] -- "/brain-ingest" --> B[("Brain")]
+    B --> P["People<br/>read it on GitHub"]
+    B --> A["AI agents<br/>start at llms.txt"]
+    B -- "files they reuse" --> R["Repositories"]
+    R -- "automation" --> G["_generated/"]
+```
+
+- **People:** every folder opens with a README that says what it holds.
+- **AI agents:** start at [`llms.txt`](llms.txt) and open only what they need. The writing rules are in [`AGENTS.md`](AGENTS.md).
+- **Claude Code commands:** `/brain-ingest`, `/brain-adr`, `/brain-review` and `/brain-ask`.
+
+## First steps
+
+1. **Drop in what you already have** (notes, the pitch, a wiki export) as files in [`inbox/`](inbox/README.md), raw.
+2. **Distill it** with `/brain-ingest`: each fact goes to its folder as a `draft`, and what contradicts stays as a question in [`inbox/questions.md`](inbox/questions.md).
+3. **Review and confirm:** answer the questions and turn what is right into `status: active`. Nothing is `active` until a person says so.
+4. **List your products** in [`20-product/catalog.yaml`](20-product/catalog.yaml) and run `pnpm generate`, which builds the table and the diagram.
+5. **Record a decision** with `/brain-adr "Title"` and **ask it** with `/brain-ask "What do we sell, and to whom?"`: it answers only with the brain and cites each file.
+
+From then on, CI runs `pnpm check` on every push to `main` and every pull request, and once in a while `/brain-review` lists what fell out of date. Who pushes directly and what arrives through a pull request is a decision of each company: record it with `/brain-adr`.
+
+## Check and generate
+
+It needs Node.js 24 or later and pnpm, on Windows, macOS or Linux ([how to install them](https://github.com/creaskar/brain-template#install-the-tools)).
+
+```bash
+pnpm install
+pnpm generate   # writes llms.txt and the product table
+pnpm check      # frontmatter, links, catalog and generated files
+pnpm review     # drafts, reviews past their review_by, active documents citing a deprecated one, and products with a repo still in idea or planned
+pnpm repo:sync  # the repository's description and topics on GitHub, from brain.config.yaml
+```
+
+## Conventions
+
+- **One fact, one place:** other documents link to it, they never copy it.
+- **Current facts, not conversations:** raw material enters through `inbox/` and gets distilled.
+- **Everything in English:** documents, names and keys, so the scripts and the agents work the same in every brain.
+- **Frontmatter on every document**, validated against [`schemas/frontmatter.schema.json`](schemas/frontmatter.schema.json).
+- **Never** secrets, credentials or personal data.
+
+## The template
+
+Created from [`creaskar/brain-template`](https://github.com/creaskar/brain-template); `.copier-answers.yml` records the version. The documents are {{ company_name }}'s; the tooling (scripts, schemas, workflows) comes from the template and changes there, listed in `.template-files.json`, and `pnpm check` fails if one was edited here. How to update, change something of the template only for {{ company_name }}, or leave the template for good: [Update a brain](https://github.com/creaskar/brain-template#update-a-brain).

@@ -1,0 +1,12 @@
+node_modules/
+.DS_Store
+Thumbs.db
+# Per-machine settings (paths, local permissions).
+.claude/settings.local.json
+# Raw material waiting to be distilled (notes, transcripts, emails) may carry personal data: it
+# stays on the machine that distills it and never enters git. Only the inbox's own files are kept.
+inbox/*
+!inbox/README.md
+!inbox/questions.md
+# Their sources in brain-template: ignored, Copier would leave them out of a render.
+!inbox/*.md.jinja

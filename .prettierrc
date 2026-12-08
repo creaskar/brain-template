@@ -1,0 +1,8 @@
+{
+	"proseWrap": "preserve",
+	"endOfLine": "lf",
+	"printWidth": 100,
+	"tabWidth": 2,
+	"useTabs": true,
+	"trailingComma": "all"
+}

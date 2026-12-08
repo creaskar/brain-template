@@ -1,0 +1,60 @@
+# Brain template: a company's context repo (brand, products, decisions, operations and clients)
+# for people and AI agents.
+#
+# Create one:  uvx copier copy gh:creaskar/brain-template brain
+# Update it:   uvx copier update   (from the brain root)
+
+_min_copier_version: "9.4.0"
+_subdirectory: template
+_answers_file: .copier-answers.yml
+_templates_suffix: .jinja
+# Declaring `_exclude` replaces Copier's default list: that is why it repeats `.git`. The Jinja
+# partials live in `.partials/`, outside `template/`: Copier resolves `include` from the template
+# root, so they reach no brain.
+_exclude:
+  - .git
+  - node_modules
+# What the brain owns once it exists: Copier creates them, and `copier update` leaves them as the
+# brain wrote them instead of merging the template's empty defaults into them. A change to the
+# structure of `brain.config.yaml` reaches existing brains through `schema_version` and its migration.
+_skip_if_exists:
+  - 20-product/catalog.yaml
+  - brain.config.yaml
+  - contracts.yaml
+  - README.md
+  - CHANGELOG.md
+  - inbox/questions.md
+
+company_name:
+  type: str
+  help: Company name, as it is written
+  validator: "{% if not company_name.strip() %}The name is required{% endif %}"
+
+company_slug:
+  type: str
+  help: Short identifier, lowercase and kebab-case (the repository is <organization>/brain)
+  default: "{{ company_name | lower | replace(' ', '-') }}"
+  validator: >-
+    {% if not (company_slug | regex_search('^[a-z0-9]+(-[a-z0-9]+)*$')) %}
+    Use lowercase letters, digits and hyphens
+    {% endif %}
+
+description:
+  type: str
+  help: One sentence on what the company does
+  validator: "{% if not description.strip() %}The description is required{% endif %}"
+
+owners:
+  type: str
+  help: GitHub users or teams that approve changes, separated by spaces (@user @org/team)
+  validator: >-
+    {% for owner in owners.split() %}
+    {% if not (owner | regex_search('^@[A-Za-z0-9][A-Za-z0-9-]*(/[A-Za-z0-9._-]+)?$')) %}
+    {{ owner }} is not a GitHub user or team
+    {% endif %}
+    {% else %}At least one owner is required{% endfor %}
+
+has_clients:
+  type: bool
+  help: Keep client records (60-clients/)? Only in the company's own brain, never in a client's
+  default: true

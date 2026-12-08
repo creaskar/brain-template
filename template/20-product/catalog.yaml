@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../schemas/catalog.schema.json
+#
+# Every product of the company. One in building, beta or live also has its folder here
+# (<slug>/overview.md) and its `owner`, the team accountable for it; idea and planned live only in
+# this file. The README table and diagram come from here: pnpm generate.
+#
+# `modules` (optional, with `repo`) says which modules of that repo belong to the product. If any
+# product declares them, the repo leaves its list in _generated/<repo>/modules.json and pnpm check
+# requires each module to belong to a single product.
+#
+# categories:
+#   - slug: platform
+#     name: { en: Platform, es: Plataforma }
+# products:
+#   - slug: core
+#     name: Core
+#     category: platform
+#     status: live
+#     owner: "@org/team"
+#     repo: org/core
+#     depends_on: []
+#     modules: [auth, settings]
+#     summary: { en: One sentence., es: Una frase. }
+categories: []
+products: []

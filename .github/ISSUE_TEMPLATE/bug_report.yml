@@ -1,0 +1,42 @@
+name: Bug report
+description: Something in the template or in a freshly created brain does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: A vulnerability goes through SECURITY.md, never in a public issue.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you ran, what you expected and what you got. Paste the full error.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. uvx copier copy gh:creaskar/brain-template brain
+        2. pnpm check
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Template version
+      description: The `_commit` in the brain's `.copier-answers.yml`.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [Windows, macOS, Linux]
+    validations:
+      required: true
+  - type: input
+    id: tools
+    attributes:
+      label: Tool versions
+      description: The output of `node --version`, `pnpm --version` and `uvx copier --version`.

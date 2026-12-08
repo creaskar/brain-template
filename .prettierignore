@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+# Jinja templates are not valid Markdown or YAML until Copier renders them; CI checks the format
+# of the rendered brain. Everything else in `template/` (scripts, schemas, workflows) is plain and
+# checked here: ignoring the whole folder let an unformatted script reach a release.
+template/**/*.jinja
+template/{%*
+.partials/

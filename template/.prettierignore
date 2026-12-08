@@ -1,0 +1,6 @@
+# Files that a tool writes: it rewrites them every run, the format would be undone.
+pnpm-lock.yaml
+.copier-answers.yml
+.template-files.json
+_generated/
+llms.txt

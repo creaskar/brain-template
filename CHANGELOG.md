@@ -1,0 +1,13 @@
+# Changelog
+
+Every release of the template, newest first. Versions follow [semantic versioning](https://semver.org/): a major version may break a brain, and says how to upgrade. `schema_version` changes only when the shape of `brain.config.yaml` changes, and then the release ships its migration.
+
+## 2.0.0 (2026-12-08)
+
+The first open release. It comes from the private template up to 1.2.0, whose history stays there, without its agent office.
+
+- **The agent office left the template**: the `agent_office`, `github_organization` and `office_issue_repository` questions, the `50-operations/agent-office/` pages, `agent-office-setup.md`, `agent-office-roles.md`, the `office:` block of `brain.config.yaml` with its schema, and the `office.json` that `pnpm generate` wrote from it.
+- **Another template can add a top-level block to `brain.config.yaml`**, with its schema in `extensions/<key>.schema.json`. `pnpm check` validates the block against it, rejects a block without one, and does not let an extension redefine a core key.
+- **`source: human`** is a page a person wrote or one of the brain's owners approved.
+
+Upgrading from 1.x: a brain without the agent office has nothing to do; `copier update` as always. A brain with it gets its office from where its company keeps it, before updating: this release no longer delivers its pages, and `pnpm check` rejects the `office:` block until a template delivers its schema in `extensions/`. `schema_version` stays 1: the shape of the core configuration did not change.

@@ -1,0 +1,11 @@
+---
+description: Review the brain for drift and contradictions
+---
+
+Review the state of the brain, without changing anything.
+
+1. Run `pnpm check` and `pnpm review`.
+2. Compare `_generated/` with the hand-written documents: a product in `idea` that already has code, a repository the catalog does not name, an architecture the code no longer follows.
+3. Look for facts repeated in two documents, and documents nothing links to and `llms.txt` does not list.
+
+Return a report with one line per finding (file, what is wrong and what you recommend), most serious first. Do not edit: whoever reads it decides.

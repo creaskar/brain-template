@@ -1,0 +1,13 @@
+---
+description: Create the next decision record (ADR) in 70-decisions/
+argument-hint: <decision title>
+---
+
+Create a new decision titled "$ARGUMENTS".
+
+1. Its number follows the highest one in `70-decisions/` (`NNNN`, zero-padded). The file is `70-decisions/NNNN-<title-in-kebab-case>.md`.
+2. Frontmatter: `type: adr`, `status: draft`, `source: agent` (it becomes `human` when the decision is approved, `AGENTS.md`), today's date in `decided` (it never changes) and in `updated`, `review_by` six months ahead, and the folder's visibility.
+3. Body with these sections: **Context** (what forces the decision), **Decision** (what is decided, with its date), **Alternatives** (the ones discarded and why) and **Consequences** (what changes and what it costs).
+4. When it replaces another one, the old one becomes `status: deprecated` with `superseded_by: <new id>`, and nothing else in it changes. `pnpm check` requires `superseded_by` on a deprecated ADR and rejects it anywhere else.
+5. Ask for the context or alternatives you do not know; never make them up.
+6. Run `pnpm generate` and `pnpm check`.

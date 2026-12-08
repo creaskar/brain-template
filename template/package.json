@@ -1,0 +1,24 @@
+{
+	"name": "brain",
+	"private": true,
+	"type": "module",
+	"packageManager": "pnpm@12.15.0",
+	"engines": {
+		"node": ">=24"
+	},
+	"scripts": {
+		"check": "node scripts/check.ts",
+		"generate": "node scripts/generate.ts",
+		"review": "node scripts/review.ts",
+		"repo:sync": "node scripts/repo-sync.ts",
+		"typecheck": "tsc",
+		"format:check": "prettier --check ."
+	},
+	"devDependencies": {
+		"@types/node": "^24.19.2",
+		"ajv": "8.20.0",
+		"prettier": "^3.10.1",
+		"typescript": "^6.0.3",
+		"yaml": "2.9.1"
+	}
+}

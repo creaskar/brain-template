@@ -1,0 +1,25 @@
+{%- from ".partials/folders.jinja" import FOLDERS, EMPTY_CATALOG -%}
+{%- set text = FOLDERS[folder] -%}
+# {{ text.title }}
+
+{{ text.intro }}
+
+## What goes here
+
+{% for item in text.holds -%}
+- {{ item }}
+{% endfor %}
+## Rules
+
+{% for rule in text.rules -%}
+- {{ rule }}
+{% endfor -%}
+{% if folder == "20-product" %}
+## Catalog
+
+<!-- generated:catalog:start -->
+<!-- prettier-ignore-start -->
+{{ EMPTY_CATALOG }}
+<!-- prettier-ignore-end -->
+<!-- generated:catalog:end -->
+{% endif -%}

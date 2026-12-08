@@ -1,0 +1,47 @@
+# Keeps the workflow actions and npm dependencies up to date, this repository's and the ones every
+# brain receives, by the organization's dependency policy: one grouped pull request a month, seven
+# days after a release.
+#
+# A brain gets no Dependabot of its own: its `package.json`, lockfile and workflows come from here
+# as they are (`MANAGED_PATHS`), and a bump merged in a brain would fail its `pnpm check` and be
+# overwritten by the next `copier update`. So the brain's npm files are updated here, in
+# `/template`, and reach each brain in a version. Its vulnerability alerts stay on in each brain.
+#
+# Actions are pinned by commit, never by tag: a tag can be moved to other code without this
+# repository changing a line, and a commit cannot. Dependabot reads only `/.github/workflows`, so
+# `tests/action-pins.test.ts` makes the brain's workflows follow the same pins.
+#
+# `cooldown` waits seven days after a version is published before proposing it: that is the window
+# in which a compromised release is usually detected and pulled. Major versions are left out and
+# bumped by hand, because each one brings changes to read first. Nothing merges by itself.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(ci)"
+
+  - package-ecosystem: npm
+    directories:
+      - "/"
+      - "/template"
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      dependencies:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    commit-message:
+      prefix: "chore(deps)"

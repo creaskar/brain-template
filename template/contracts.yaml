@@ -1,0 +1,16 @@
+# What other repositories read from this brain, and what their automation writes into it.
+# `pnpm check` (contracts) fails when a file read is missing or does not match its schema, and when
+# `_generated/` holds a folder or a file that no repository declares here. A repository that starts
+# reading a file, or writing a new one, declares it here in the same change.
+#
+# reads:
+#   - path: 60-clients/forbidden-names.json
+#     schema: 60-clients/forbidden-names.schema.json
+#     readers: [app]
+#     purpose: Names no project extracted by the app may carry.
+# writes:
+#   - folder: _generated/app
+#     writer: app
+#     files: [modules.json, sync.json]
+reads: []
+writes: []

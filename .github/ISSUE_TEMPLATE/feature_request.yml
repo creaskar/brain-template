@@ -1,0 +1,22 @@
+name: Feature request
+description: A new piece, folder or check that every brain would get.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What a company cannot do, or does by hand, with the brain as it is.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What the template would add or change, and how an existing brain would get it.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

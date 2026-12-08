@@ -1,0 +1,26 @@
+{
+	"name": "brain-template",
+	"private": true,
+	"license": "Apache-2.0",
+	"type": "module",
+	"packageManager": "pnpm@12.15.0",
+	"engines": {
+		"node": ">=24"
+	},
+	"scripts": {
+		"release": "node scripts/release.ts",
+		"test": "vitest run",
+		"test:update": "node scripts/update-test.ts",
+		"template-files": "node scripts/write-template-files.ts",
+		"typecheck": "tsc",
+		"format:check": "prettier --check ."
+	},
+	"devDependencies": {
+		"@types/node": "^24.19.2",
+		"ajv": "8.20.0",
+		"prettier": "^3.10.1",
+		"typescript": "^6.0.3",
+		"vitest": "^5.1.1",
+		"yaml": "2.9.1"
+	}
+}

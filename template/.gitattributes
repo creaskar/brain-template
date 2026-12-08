@@ -1,0 +1,13 @@
+# LF everywhere, Windows too: generated files are compared byte by byte with what `pnpm generate`
+# writes, and a CRLF from git would make them look out of date.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.pdf binary

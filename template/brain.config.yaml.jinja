@@ -1,0 +1,27 @@
+{%- macro quote(text) -%}
+"{{ text | replace('\\', '\\\\') | replace('"', '\\"') }}"
+{%- endmacro -%}
+# yaml-language-server: $schema=schemas/config.schema.json
+schema_version: 1
+slug: {{ company_slug }}
+name: {{ quote(company_name) }}
+description: {{ quote(description) }}
+# The first language is the main one (X.md); any other is a translation (X.<language>.md).
+languages: [en]
+owners: [{% for owner in owners.split() %}{{ quote(owner) }}{% if not loop.last %}, {% endif %}{% endfor %}]
+# How the repo is presented on GitHub: `pnpm repo:sync` applies it and `pnpm repo:sync --check` compares it.
+repository:
+  description: {{ quote(company_name ~ "'s company context: brand, products, architecture decisions and operations, for people and AI agents.") }}
+  topics: [adr, ai-agents, documentation, knowledge-base, llms-txt, markdown]
+# The most open visibility that a document in each folder can have.
+folders:
+  00-company: { visibility: internal }
+  10-brand: { visibility: internal }
+  20-product: { visibility: internal }
+  30-architecture: { visibility: internal }
+  40-engineering: { visibility: public }
+  50-operations: { visibility: internal }
+{%- if has_clients %}
+  60-clients: { visibility: confidential }
+{%- endif %}
+  70-decisions: { visibility: internal }
