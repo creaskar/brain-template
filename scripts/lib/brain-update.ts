@@ -29,6 +29,19 @@ function listFiles(root: string, rel = ""): string[] {
 }
 
 /**
+ * The release a brain updates from: the first tag of `git tag --list v* --merged HEAD --no-contains
+ * HEAD --sort=-v:refname`, or `null` on the repository's first release, which has none before it.
+ */
+export function findPreviousRelease(tagList: string): string | null {
+	return (
+		tagList
+			.split("\n")
+			.find((tag) => tag.trim() !== "")
+			?.trim() ?? null
+	);
+}
+
+/**
  * What the update broke or lost, one line each, or nothing when it kept the brain whole: a `.rej`
  * file or a conflict marker Copier left, and each own change that is no longer as the brain wrote it.
  */

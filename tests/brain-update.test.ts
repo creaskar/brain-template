@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { listUpdateProblems, type OwnChange } from "../scripts/lib/brain-update.ts";
+import {
+	findPreviousRelease,
+	listUpdateProblems,
+	type OwnChange,
+} from "../scripts/lib/brain-update.ts";
 import { createBrain, removeBrain, writeFile } from "./fixtures.ts";
 
 const CHANGES: OwnChange[] = [
@@ -7,6 +11,17 @@ const CHANGES: OwnChange[] = [
 	{ kind: "added", rel: "00-company/mission.md", text: "Own page." },
 	{ kind: "deleted", rel: "00-company/history.md" },
 ];
+
+describe("findPreviousRelease", () => {
+	it("takes the newest tag before HEAD", () => {
+		expect(findPreviousRelease("v2.1.0\nv2.0.0\n")).toBe("v2.1.0");
+	});
+
+	it("is null on the first release, with no tag before it", () => {
+		expect(findPreviousRelease("")).toBeNull();
+		expect(findPreviousRelease("\n")).toBeNull();
+	});
+});
 
 describe("listUpdateProblems", () => {
 	let root = "";

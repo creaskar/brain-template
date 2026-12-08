@@ -8,7 +8,7 @@ import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { listUpdateProblems, type OwnChange } from "./lib/brain-update.ts";
+import { findPreviousRelease, listUpdateProblems, type OwnChange } from "./lib/brain-update.ts";
 
 const TEMPLATE = join(dirname(fileURLToPath(import.meta.url)), "..");
 // The version CI renders with: the same Copier on every run.
@@ -21,11 +21,8 @@ const ANSWERS = [
 	"has_clients=true",
 ];
 
-// The answers for a brain of release `from`. A 1.x release still asks for the agent office, which
-// left the template in 2.0.0: the brain is rendered without it, as a brain without an office updates.
-function buildAnswers(from: string): string[] {
-	const answers = /^v1\./.test(from) ? [...ANSWERS, "agent_office=false"] : ANSWERS;
-	return answers.flatMap((answer) => ["--data", answer]);
+function buildAnswers(): string[] {
+	return ANSWERS.flatMap((answer) => ["--data", answer]);
 }
 
 const OWN_LINE = "- Own rule of this brain: the mission is reviewed every quarter.";
@@ -91,7 +88,7 @@ function createBrain(work: string, brain: string, from: string): void {
 			"--defaults",
 			"--vcs-ref",
 			from,
-			...buildAnswers(from),
+			...buildAnswers(),
 			TEMPLATE,
 			brain,
 		],
@@ -144,8 +141,21 @@ function updateBrain(brain: string, from: string, changes: readonly OwnChange[])
 	return problems;
 }
 
+// `--no-contains HEAD` leaves out a tag on HEAD itself; on the repository's first commit the list is
+// empty, where `git describe HEAD^` failed for lack of a parent.
 const from =
-	process.argv[2] ?? run("git", ["describe", "--tags", "--abbrev=0", "HEAD^"], TEMPLATE).trim();
+	process.argv[2] ??
+	findPreviousRelease(
+		run(
+			"git",
+			["tag", "--list", "v*", "--merged", "HEAD", "--no-contains", "HEAD", "--sort=-v:refname"],
+			TEMPLATE,
+		),
+	);
+if (from === null) {
+	console.log("  first release: nothing to update from");
+	process.exit(0);
+}
 const work = mkdtempSync(join(tmpdir(), "brain-update-"));
 const brain = join(work, "brain");
 console.log(`  brain from ${from}, updated to HEAD`);

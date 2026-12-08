@@ -53,10 +53,6 @@ export const OPEN_CORE_EXCEPTIONS: Readonly<
 		parts: ["office"],
 		reason: "the 2.0.0 entry says the agent office left and how a brain that had it updates",
 	},
-	"scripts/update-test.ts": {
-		parts: ["office"],
-		reason: "a 1.x release still asks for the agent office, and the update test answers no",
-	},
 	"scripts/lib/open-core.ts": { parts: ["office", "business"], reason: "the list itself" },
 	"tests/open-core.test.ts": {
 		parts: ["office", "business"],
