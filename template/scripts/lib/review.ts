@@ -18,7 +18,7 @@ interface ReviewedFields {
 function readFields(doc: BrainDoc): ReviewedFields | null {
 	try {
 		const { frontmatter } = splitFrontmatter(doc.source);
-		return frontmatter && typeof frontmatter === "object" ? (frontmatter as ReviewedFields) : null;
+		return frontmatter && typeof frontmatter === "object" ? frontmatter : null;
 	} catch {
 		return null;
 	}
@@ -46,29 +46,44 @@ export function listReviewItems(
 	);
 	for (const doc of originals) {
 		const f = fields.get(doc.rel);
-		if (!f) continue;
-		if (f.status === "draft") items.push({ kind: "draft", message: doc.rel });
-		if (f.status !== "deprecated" && typeof f.review_by === "string" && f.review_by < today) {
-			items.push({ kind: "overdue", message: `${doc.rel}: review was due ${f.review_by}` });
-		}
-		if (f.status === "active" && Array.isArray(f.related)) {
-			for (const id of f.related) {
-				if (deprecated.has(id) && deprecated.get(id) !== f.id) {
-					items.push({
-						kind: "deprecated",
-						message: `${doc.rel}: relates to the deprecated ${String(id)}`,
-					});
-				}
-			}
-		}
+		if (f) items.push(...listDocItems(doc.rel, f, deprecated, today));
 	}
-	for (const product of catalog.products) {
-		if ((product.status === "idea" || product.status === "planned") && product.repo) {
+	items.push(...listCatalogItems(catalog));
+	return items;
+}
+
+/** What one page asks for: a draft, an overdue review, or a link to a deprecated page. */
+function listDocItems(
+	rel: string,
+	f: ReviewedFields,
+	deprecated: ReadonlyMap<unknown, unknown>,
+	today: string,
+): ReviewItem[] {
+	const items: ReviewItem[] = [];
+	if (f.status === "draft") items.push({ kind: "draft", message: rel });
+	if (f.status !== "deprecated" && typeof f.review_by === "string" && f.review_by < today) {
+		items.push({ kind: "overdue", message: `${rel}: review was due ${f.review_by}` });
+	}
+	if (f.status !== "active" || !Array.isArray(f.related)) return items;
+	for (const id of f.related) {
+		if (deprecated.has(id) && deprecated.get(id) !== f.id) {
 			items.push({
-				kind: "catalog",
-				message: `${product.slug}: has a repository (${product.repo}) but is still ${product.status}`,
+				kind: "deprecated",
+				message: `${rel}: relates to the deprecated ${String(id)}`,
 			});
 		}
 	}
 	return items;
+}
+
+/** A product that has a repository but is still an idea or planned. */
+function listCatalogItems(catalog: Catalog): ReviewItem[] {
+	return catalog.products
+		.filter(
+			(product) => (product.status === "idea" || product.status === "planned") && product.repo,
+		)
+		.map((product): ReviewItem => ({
+			kind: "catalog",
+			message: `${product.slug}: has a repository (${String(product.repo)}) but is still ${product.status}`,
+		}));
 }

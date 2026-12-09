@@ -1,13 +1,12 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 // Dependabot reads only this repository's `/.github/workflows`, so its monthly pull request bumps
 // the pins of `ci.yml` and never the ones a brain receives in `template/.github/workflows`. This
 // keeps both on the same commit: the bump fails here until the brain's workflows follow it.
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = join(import.meta.dirname, "..");
 const OWN_WORKFLOWS = join(ROOT, ".github", "workflows");
 const BRAIN_WORKFLOWS = join(ROOT, "template", ".github", "workflows");
 // `uses: owner/action@<commit> # v1.2.3`, the only form a workflow here may use.

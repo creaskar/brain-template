@@ -13,13 +13,22 @@
 		"test:update": "node scripts/update-test.ts",
 		"template-files": "node scripts/write-template-files.ts",
 		"typecheck": "tsc",
+		"lint": "eslint .",
+		"unused": "knip",
 		"format:check": "prettier --check ."
 	},
 	"devDependencies": {
 		"@types/node": "^24.19.2",
 		"ajv": "8.20.0",
+		"eslint": "9.39.5",
+		"eslint-config-prettier": "10.1.8",
+		"eslint-plugin-promise": "7.3.0",
+		"eslint-plugin-sonarjs": "4.2.3",
+		"eslint-plugin-unicorn": "65.0.1",
+		"knip": "6.46.1",
 		"prettier": "^3.10.1",
 		"typescript": "^6.0.3",
+		"typescript-eslint": "8.74.0",
 		"vitest": "^5.1.1",
 		"yaml": "2.9.1"
 	}

@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { type Dirent, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { parse } from "yaml";
@@ -33,39 +33,42 @@ function listReadErrors(root: string, read: Contracts["reads"][number]): string[
 	);
 }
 
+/** The errors of one entry of `_generated/`: a loose file, or a folder no repository declares. */
+function listGeneratedEntryErrors(
+	root: string,
+	entry: Dirent,
+	declared: ReadonlyMap<string, ReadonlySet<string>>,
+): string[] {
+	if (!entry.isDirectory()) {
+		if (GENERATED_OWN_FILES.has(entry.name)) return [];
+		return [`${GENERATED_DIR}/${entry.name}: not declared in ${CONTRACTS_FILE} (writes)`];
+	}
+	const folder = `${GENERATED_DIR}/${entry.name}`;
+	const files = declared.get(folder);
+	if (!files) return [`${folder}/: no repository declares it in ${CONTRACTS_FILE} (writes)`];
+	return readdirSync(join(root, folder))
+		.filter((file) => !files.has(file))
+		.map((file) => `${folder}/${file}: not declared in ${CONTRACTS_FILE}`);
+}
+
 /** Every file in `_generated/` is declared by the repository that writes it, and nothing is missing. */
 function listWriteErrors(root: string, writes: Contracts["writes"]): string[] {
-	const errors: string[] = [];
 	const declared = new Map(writes.map((write) => [write.folder, new Set(write.files)]));
 	const generatedRoot = join(root, GENERATED_DIR);
 	const onDisk = existsSync(generatedRoot)
 		? readdirSync(generatedRoot, { withFileTypes: true })
 		: [];
-	for (const entry of onDisk) {
-		if (!entry.isDirectory()) {
-			if (!GENERATED_OWN_FILES.has(entry.name)) {
-				errors.push(`${GENERATED_DIR}/${entry.name}: not declared in ${CONTRACTS_FILE} (writes)`);
-			}
-			continue;
-		}
-		const folder = `${GENERATED_DIR}/${entry.name}`;
-		const files = declared.get(folder);
-		if (!files) {
-			errors.push(`${folder}/: no repository declares it in ${CONTRACTS_FILE} (writes)`);
-			continue;
-		}
-		for (const file of readdirSync(join(root, folder))) {
-			if (!files.has(file)) errors.push(`${folder}/${file}: not declared in ${CONTRACTS_FILE}`);
-		}
-	}
-	for (const write of writes) {
-		for (const file of write.files) {
-			if (!existsSync(join(root, write.folder, file))) {
-				errors.push(`${CONTRACTS_FILE}: ${write.folder}/${file} is declared but was never written`);
-			}
-		}
-	}
-	return errors;
+	const unwritten = writes.flatMap((write) =>
+		write.files
+			.filter((file) => !existsSync(join(root, write.folder, file)))
+			.map(
+				(file) => `${CONTRACTS_FILE}: ${write.folder}/${file} is declared but was never written`,
+			),
+	);
+	return [
+		...onDisk.flatMap((entry) => listGeneratedEntryErrors(root, entry, declared)),
+		...unwritten,
+	];
 }
 
 /**

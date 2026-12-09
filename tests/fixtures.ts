@@ -1,14 +1,13 @@
 import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { readBrainConfig } from "../template/scripts/lib/config.ts";
 import { readCatalog } from "../template/scripts/lib/catalog.ts";
 import { readBrainDocs } from "../template/scripts/lib/docs.ts";
 import { listGeneratedFiles } from "../template/scripts/lib/generated.ts";
 import { MANAGED_PATHS, TEMPLATE_FILES } from "../template/scripts/lib/template-files.ts";
 
-const TEMPLATE = join(dirname(fileURLToPath(import.meta.url)), "..", "template");
+const TEMPLATE = join(import.meta.dirname, "..", "template");
 
 const FOLDERS = [
 	"00-company",

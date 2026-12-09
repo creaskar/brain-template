@@ -25,7 +25,7 @@ function toBrainName(entry: string): string {
 
 function listBrainPieces(): string[] {
 	return readdirSync(path.join(ROOT, "template"))
-		.map(toBrainName)
+		.map((entry) => toBrainName(entry))
 		.filter((name) => !NOT_DESCRIBED.has(name));
 }
 

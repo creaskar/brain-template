@@ -21,10 +21,8 @@ const VERSION_RE = /^\d+\.\d+\.\d+$/;
 function findChangelogBlocker(changelog: string, version: string): string | null {
 	const heading = `## ${version} (`;
 	if (!changelog.includes(heading)) return `CHANGELOG.md has no "## ${version} (date)" entry`;
-	const dated = new RegExp(
-		`^## ${version.replaceAll(".", String.raw`\.`)} \\(\\d{4}-\\d{2}-\\d{2}\\)`,
-		"m",
-	);
+	const escaped = version.replaceAll(".", String.raw`\.`);
+	const dated = new RegExp(String.raw`^## ${escaped} \(\d{4}-\d{2}-\d{2}\)`, "m");
 	if (!dated.test(changelog)) {
 		return `CHANGELOG.md has "## ${version}" unreleased: date it first, as "## ${version} (YYYY-MM-DD)"`;
 	}

@@ -16,6 +16,8 @@ It needs [Node.js](https://nodejs.org/) 24 or later, [pnpm](https://pnpm.io/) an
 pnpm install
 pnpm test           # the scripts, against brains built in a temporary folder
 pnpm typecheck
+pnpm lint           # ESLint, the same config a brain receives
+pnpm unused         # knip: files, exports and dependencies nothing uses
 pnpm format:check
 pnpm test:update    # a brain of the previous release, changed and updated to your commit (needs uv)
 ```

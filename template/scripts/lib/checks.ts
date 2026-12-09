@@ -98,19 +98,7 @@ function listFrontmatterErrors(
 		const previous = owners.get(key);
 		if (previous) errors.push(`${doc.rel}: id "${frontmatter.id}" is already used by ${previous}`);
 		else owners.set(key, doc.rel);
-		const folder = doc.rel.split("/")[0] ?? "";
-		const limit = config.folders[folder]?.visibility;
-		if (limit && isMoreOpen(frontmatter.visibility, limit)) {
-			errors.push(
-				`${doc.rel}: visibility ${frontmatter.visibility} is more open than its folder (${limit})`,
-			);
-		}
-		if (folder === DECISIONS_FOLDER) {
-			if (!ADR_FILE_RE.test(posix.basename(doc.rel))) {
-				errors.push(`${doc.rel}: a decision is named NNNN-title.md`);
-			}
-			if (frontmatter.type !== "adr") errors.push(`${doc.rel}: a decision has type adr`);
-		}
+		errors.push(...listFolderRuleErrors(doc.rel, frontmatter, config));
 	}
 	for (const doc of docs) {
 		const frontmatter = valid.get(doc.rel);
@@ -120,6 +108,27 @@ function listFrontmatterErrors(
 			if (!ids.has(id)) errors.push(`${doc.rel}: no document has id "${id}"`);
 		}
 	}
+	return errors;
+}
+
+/** What a page's folder asks of it: a visibility no more open than the folder's, and the ADR form. */
+function listFolderRuleErrors(
+	rel: string,
+	frontmatter: Frontmatter,
+	config: BrainConfig,
+): string[] {
+	const errors: string[] = [];
+	const folder = rel.split("/")[0] ?? "";
+	const limit = config.folders[folder]?.visibility;
+	if (limit && isMoreOpen(frontmatter.visibility, limit)) {
+		errors.push(
+			`${rel}: visibility ${frontmatter.visibility} is more open than its folder (${limit})`,
+		);
+	}
+	if (folder !== DECISIONS_FOLDER) return errors;
+	if (!ADR_FILE_RE.test(posix.basename(rel)))
+		errors.push(`${rel}: a decision is named NNNN-title.md`);
+	if (frontmatter.type !== "adr") errors.push(`${rel}: a decision has type adr`);
 	return errors;
 }
 
@@ -203,36 +212,42 @@ function listCatalogErrors(root: string, catalog: Catalog): string[] {
 			errors.push(`${CATALOG_FILE}: ${product.slug} uses the unknown category ${product.category}`);
 		}
 	}
-	for (const product of catalog.products) {
-		for (const dependency of product.depends_on ?? []) {
-			if (dependency === product.slug)
-				errors.push(`${CATALOG_FILE}: ${product.slug} depends on itself`);
-			else if (!slugs.has(dependency)) {
-				errors.push(`${CATALOG_FILE}: ${product.slug} depends on the unknown ${dependency}`);
-			}
-		}
-		const folder = join(root, "20-product", product.slug);
-		if (STATUSES_WITH_FOLDER.has(product.status) && !existsSync(join(folder, "overview.md"))) {
-			errors.push(
-				`20-product/${product.slug}/overview.md: missing for a product in ${product.status}`,
-			);
-		}
-		if (
-			!STATUSES_WITH_FOLDER.has(product.status) &&
-			product.status !== "deprecated" &&
-			existsSync(folder)
-		) {
-			errors.push(
-				`20-product/${product.slug}/: a product in ${product.status} lives only in the catalog`,
-			);
-		}
-	}
+	for (const product of catalog.products) errors.push(...listProductErrors(root, product, slugs));
 	for (const entry of readdirSync(join(root, "20-product"), { withFileTypes: true })) {
 		if (entry.isDirectory() && !slugs.has(entry.name)) {
 			errors.push(`20-product/${entry.name}/: no product in the catalog has this slug`);
 		}
 	}
 	return [...errors, ...listModuleClaimErrors(root, catalog)];
+}
+
+/** One product's dependencies, and its folder against its status. */
+function listProductErrors(
+	root: string,
+	product: Catalog["products"][number],
+	slugs: ReadonlySet<string>,
+): string[] {
+	const errors: string[] = [];
+	for (const dependency of product.depends_on ?? []) {
+		if (dependency === product.slug)
+			errors.push(`${CATALOG_FILE}: ${product.slug} depends on itself`);
+		else if (!slugs.has(dependency)) {
+			errors.push(`${CATALOG_FILE}: ${product.slug} depends on the unknown ${dependency}`);
+		}
+	}
+	const folder = join(root, "20-product", product.slug);
+	const hasFolder = STATUSES_WITH_FOLDER.has(product.status);
+	if (hasFolder && !existsSync(join(folder, "overview.md"))) {
+		errors.push(
+			`20-product/${product.slug}/overview.md: missing for a product in ${product.status}`,
+		);
+	}
+	if (!hasFolder && product.status !== "deprecated" && existsSync(folder)) {
+		errors.push(
+			`20-product/${product.slug}/: a product in ${product.status} lives only in the catalog`,
+		);
+	}
+	return errors;
 }
 
 /**
@@ -253,29 +268,32 @@ function listModuleClaimErrors(root: string, catalog: Catalog): string[] {
 			else claimed.set(id, product.slug);
 		}
 	}
-	for (const [repo, claimed] of owners) {
-		let exported: string[] | null;
-		try {
-			exported = findRepoModules(root, repo);
-		} catch (error) {
-			errors.push(getMessage(error));
-			continue;
-		}
-		if (!exported) {
-			errors.push(`${toModulesFile(repo)}: missing, export the modules of ${repo}`);
-			continue;
-		}
-		const known = new Set(exported);
-		for (const [id, slug] of claimed) {
-			if (!known.has(id))
-				errors.push(`${CATALOG_FILE}: ${slug} claims ${id}, which ${repo} does not have`);
-		}
-		for (const id of exported) {
-			if (!claimed.has(id))
-				errors.push(`${CATALOG_FILE}: no product claims the module ${id} of ${repo}`);
-		}
-	}
+	for (const [repo, claimed] of owners) errors.push(...listRepoClaimErrors(root, repo, claimed));
 	return errors;
+}
+
+/** The modules a repository exports against those its products claim (module id to product slug). */
+function listRepoClaimErrors(
+	root: string,
+	repo: string,
+	claimed: ReadonlyMap<string, string>,
+): string[] {
+	let exported: string[] | null;
+	try {
+		exported = findRepoModules(root, repo);
+	} catch (error) {
+		return [getMessage(error)];
+	}
+	if (!exported) return [`${toModulesFile(repo)}: missing, export the modules of ${repo}`];
+	const known = new Set(exported);
+	return [
+		...[...claimed]
+			.filter(([id]) => !known.has(id))
+			.map(([id, slug]) => `${CATALOG_FILE}: ${slug} claims ${id}, which ${repo} does not have`),
+		...exported
+			.filter((id) => !claimed.has(id))
+			.map((id) => `${CATALOG_FILE}: no product claims the module ${id} of ${repo}`),
+	];
 }
 
 function listStaleGeneratedFiles(

@@ -66,7 +66,7 @@ brain/
 └── package.json
 ```
 
-Every folder opens with a README that says what it holds and what it does not. `60-clients/` only exists if the company keeps client records, and `.editorconfig`, `.prettierrc` and `.gitattributes` give every brain the same format and line endings on Windows, macOS and Linux.
+Every folder opens with a README that says what it holds and what it does not. `60-clients/` only exists if the company keeps client records, and `.editorconfig`, `.prettierrc` and `.gitattributes` give every brain the same format and line endings on Windows, macOS and Linux. The scripts are linted with `eslint.config.mjs` (`pnpm lint`: typescript-eslint's strict presets, SonarJS and the shape of the names) and checked for unused code with `knip.jsonc` (`pnpm unused`), the same as this repository's own.
 
 ## How it works
 
@@ -244,9 +244,11 @@ A brain is written in English: documents, folder, file and key names, with no tr
 pnpm install
 pnpm test        # the scripts, against brains built in a temporary folder
 pnpm typecheck
+pnpm lint        # ESLint, the same config a brain receives
+pnpm unused      # knip: files, exports and dependencies nothing uses
 ```
 
-CI also renders the fullest brain (with clients) on Linux, Windows and macOS and the smallest one on Linux, and runs its own `pnpm check`, types and format: a template text that does not match what `pnpm generate` writes fails there. It updates a brain of the previous release to the change too (`pnpm test:update`, see [Versions](#versions)). The documents of this repository are checked too: English only, with working links.
+CI also renders the fullest brain (with clients) on Linux, Windows and macOS and the smallest one on Linux, and runs its own `pnpm check`, types, lint, unused code and format: a template text that does not match what `pnpm generate` writes fails there. It updates a brain of the previous release to the change too (`pnpm test:update`, see [Versions](#versions)). The documents of this repository are checked too: English only, with working links.
 
 A name like `{% if has_clients %}60-clients{% endif %}` in `template/` is not broken: that is how Copier names a folder that depends on an answer. It only exists in the brain when the answer asks for it, and there it gets its real name (`60-clients/`). Files ending in `.jinja` lose that ending when rendered.
 

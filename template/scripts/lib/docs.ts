@@ -55,7 +55,7 @@ export function isTranslatedPath(rel: string): boolean {
 export function readBrainDocs(root: string, config: BrainConfig): BrainDoc[] {
 	const files: string[] = [];
 	walkMarkdown(root, "", files);
-	return files.sort().map((rel) => {
+	return files.toSorted().map((rel) => {
 		const { language, pairKey } = parseLanguage(rel, config);
 		const folder = rel.split("/")[0] ?? "";
 		const isReadme = posix.basename(pairKey) === "README.md";

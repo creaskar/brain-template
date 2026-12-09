@@ -1,6 +1,5 @@
 import { readFileSync, rmSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
 	buildTemplateFiles,
@@ -12,7 +11,7 @@ import { createBrain, removeBrain, writeFile } from "./fixtures.ts";
 // The fixtures leave no `.copier-answers.yml`; the tests that need a brain still following the
 // template write one.
 
-const TEMPLATE = join(dirname(fileURLToPath(import.meta.url)), "..", "template");
+const TEMPLATE = join(import.meta.dirname, "..", "template");
 const roots: string[] = [];
 
 function brain(): string {
@@ -70,20 +69,20 @@ describe("template files", () => {
 	});
 });
 
-describe("records of other templates", () => {
-	/** A brain with a page another template delivered, and that template's record of it. */
-	function brainWithTeamTemplate(files: Record<string, string> = {}): string {
-		const root = brain();
-		writeFile(root, "50-operations/team.md", "# Team\n");
-		const hashes = { "50-operations/team.md": hashFile(join(root, "50-operations/team.md")) };
-		writeFile(
-			root,
-			".template-files.team.json",
-			JSON.stringify({ files: { ...hashes, ...files } }, null, "\t"),
-		);
-		return root;
-	}
+/** A brain with a page another template delivered, and that template's record of it. */
+function brainWithTeamTemplate(files: Record<string, string> = {}): string {
+	const root = brain();
+	writeFile(root, "50-operations/team.md", "# Team\n");
+	const hashes = { "50-operations/team.md": hashFile(join(root, "50-operations/team.md")) };
+	writeFile(
+		root,
+		".template-files.team.json",
+		JSON.stringify({ files: { ...hashes, ...files } }, null, "\t"),
+	);
+	return root;
+}
 
+describe("records of other templates", () => {
 	it("accepts a second record that claims files no other record does", () => {
 		expect(listTemplateFileErrors(brainWithTeamTemplate())).toEqual([]);
 	});

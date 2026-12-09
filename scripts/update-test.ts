@@ -6,11 +6,10 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { findPreviousRelease, listUpdateProblems, type OwnChange } from "./lib/brain-update.ts";
 
-const TEMPLATE = join(dirname(fileURLToPath(import.meta.url)), "..");
+const TEMPLATE = join(import.meta.dirname, "..");
 // The version CI renders with: the same Copier on every run.
 const COPIER = ["--from", "copier==9.19.1", "copier"];
 // The fullest brain, as the `render` job's first row: with clients.

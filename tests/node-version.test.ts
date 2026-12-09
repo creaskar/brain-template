@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 // A template others install asks for a minimum Node, not one exact version, and its CI tests that
@@ -8,7 +7,7 @@ import { describe, expect, it } from "vitest";
 // in `template/package.json`, what each brain receives; the CI reads it from there, and this
 // repository's own `package.json` asks for the same one.
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = join(import.meta.dirname, "..");
 
 function readEnginesNode(file: string): unknown {
 	const parsed = JSON.parse(readFileSync(join(ROOT, file), "utf8")) as {

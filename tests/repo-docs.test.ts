@@ -34,7 +34,7 @@ function listAnchors(text: string): Set<string> {
 		.split("\n")
 		.filter((line) => /^#{1,6} /.test(line))
 		.map((line) => line.replace(/^#+ /, ""));
-	return new Set(headings.map(toAnchor));
+	return new Set(headings.map((heading) => toAnchor(heading)));
 }
 
 /** Relative links of a document, from markdown and from HTML, without the external ones. */

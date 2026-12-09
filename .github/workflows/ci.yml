@@ -40,6 +40,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm unused
       - run: pnpm test
       - run: pnpm format:check
 
@@ -157,4 +159,6 @@ jobs:
           # `check` includes generated files being up to date: a freshly created brain already has them.
           pnpm check
           pnpm typecheck
+          pnpm lint
+          pnpm unused
           pnpm format:check

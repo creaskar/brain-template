@@ -17,6 +17,8 @@ export const MANAGED_PATHS = [
 	"package.json",
 	"pnpm-lock.yaml",
 	"tsconfig.json",
+	"eslint.config.mjs",
+	"knip.jsonc",
 	"CLAUDE.md",
 	".editorconfig",
 	".prettierrc",
@@ -57,7 +59,11 @@ export function listManagedFiles(root: string): string[] {
 	return files.sort();
 }
 
-/** The record's text for the managed files under `root`. */
+/**
+ * The record's text for the managed files under `root`. Only brain-template writes the record
+ * (`pnpm template-files`); a brain receives this file with it and only reads the record.
+ * @public
+ */
 export function buildTemplateFiles(root: string): string {
 	const files = Object.fromEntries(
 		listManagedFiles(root).map((rel) => [rel, hashFile(join(root, rel))]),

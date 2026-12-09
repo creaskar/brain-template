@@ -2,6 +2,13 @@
 
 Every release of the template, newest first. Versions follow [semantic versioning](https://semver.org/): a major version may break a brain, and says how to upgrade. `schema_version` changes only when the shape of `brain.config.yaml` changes, and then the release ships its migration.
 
+## Unreleased
+
+- **The scripts are linted, here and in every brain**: `eslint.config.mjs` (typescript-eslint's strict-type-checked and stylistic-type-checked presets, SonarJS's recommended profile, the rules SonarLint's "Sonar way" borrows from ESLint core, unicorn and promise, and the shape of the names) and `knip.jsonc` (files, exports and dependencies nothing uses) come with a brain, listed in `.template-files.json`. `pnpm lint` and `pnpm unused` run in the brain's `check.yml` and in this repository's CI, and a test keeps the root's ESLint config and the brain's the same.
+- The brain's scripts follow the new rules: five long checks split into smaller functions (`checks.ts`, `contracts.ts`, `review.ts`), with the same messages in the same order.
+
+Upgrading: nothing to do; `copier update` as always, then `pnpm install`.
+
 ## 2.1.0 (2026-12-08)
 
 - **Another template applied to the same brain keeps its own record**, `.template-files.<name>.json`, next to `.template-files.json`. `pnpm check` compares its files the same way, and fails when a file is in two records or when another template delivers into what only brain-template manages (`scripts/`, `schemas/` and the tooling files).

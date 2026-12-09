@@ -1,0 +1,9 @@
+{
+	// `pnpm unused`: files, exports and dependencies nothing uses. The entries are the commands of
+	// `package.json`, one script each.
+	"$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+	"entry": ["scripts/*.ts"],
+	"project": ["scripts/**/*.ts"],
+	// An export its own file uses is the file's public name for it.
+	"ignoreExportsUsedInFile": true,
+}

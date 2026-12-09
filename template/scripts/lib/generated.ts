@@ -115,7 +115,7 @@ export function buildLlmsTxt(config: BrainConfig, docs: readonly BrainDoc[]): st
 }
 
 function escapeCell(text: string): string {
-	return text.replaceAll("|", "\\|").replaceAll("\n", " ");
+	return text.replaceAll("|", String.raw`\|`).replaceAll("\n", " ");
 }
 
 // Mermaid does not accept hyphens in a node id.
@@ -146,7 +146,7 @@ export function buildCatalogBlock(catalog: Catalog, language: string, config: Br
 				repo,
 				resolveText(product.summary, language, primary),
 			];
-			return `| ${cells.map(escapeCell).join(" | ")} |`;
+			return `| ${cells.map((cell) => escapeCell(cell)).join(" | ")} |`;
 		}),
 	];
 	const edges = catalog.products.flatMap((product) =>

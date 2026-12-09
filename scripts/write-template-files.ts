@@ -2,10 +2,9 @@
 // `pnpm check` can tell an edit or a copy from another version. Run it after changing one of them:
 // `tests/template-files.test.ts` fails while the record is out of date.
 import { writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { buildTemplateFiles, TEMPLATE_FILES } from "../template/scripts/lib/template-files.ts";
 
-const template = join(dirname(fileURLToPath(import.meta.url)), "..", "template");
+const template = join(import.meta.dirname, "..", "template");
 writeFileSync(join(template, TEMPLATE_FILES), buildTemplateFiles(template));
 console.log(`  wrote template/${TEMPLATE_FILES}`);
