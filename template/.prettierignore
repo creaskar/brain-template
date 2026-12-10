@@ -1,6 +1,8 @@
-# Files that a tool writes: it rewrites them every run, the format would be undone.
+# Files that a tool writes: it rewrites them every run, the format would be undone. The answers and
+# the record of every template the brain applies, this one's and any other applied next to it with
+# its own answers file (`-a`).
 pnpm-lock.yaml
-.copier-answers.yml
-.template-files.json
+.copier-answers*.yml
+.template-files*.json
 _generated/
 llms.txt

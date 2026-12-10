@@ -5,7 +5,7 @@
 		".gitattributes": "0494120b0ee8736b5547b72b9a54e69bef12ff282e380b2166d40d214b54464e",
 		".github/workflows/check.yml": "f6a0801580537396840e3b19b1620e638a17f2399ad0b8f64a02dd1dfc93fd72",
 		".gitignore": "bfbb0a0a3d2ecb579829059812aacba4d38fba83aadc69fa53daceb36ac668f7",
-		".prettierignore": "2f3c562fdce8118ff1ff58adb139aa022542ff7423bc6a107094e93d42a762c0",
+		".prettierignore": "aad2b5e21a51658cc4a0cd9fab73a30f29c1d74c1a6a1aa00db8fd61a4631566",
 		".prettierrc": "ee4b05aec0f5fede1b3ed9f502b6017017a8c9b9117cb1393b78c9424b6ad8d5",
 		"CLAUDE.md": "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49",
 		"eslint.config.mjs": "673391621ba6511e17567ea2de0280975428aa2b3800cd86909454af4e704300",
