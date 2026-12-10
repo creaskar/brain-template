@@ -127,10 +127,24 @@ function listOtherRecords(root: string): string[] {
 		.sort();
 }
 
-/** The files the other templates' records claim, whatever their checks find. */
+/**
+ * The first path of this template's own files that falls in the slots of key `key`, if any: such a
+ * key would let another template deliver into this one's space (`lib` into `scripts/lib/`, `check`
+ * as `check-nightly.yml`), so it is refused.
+ */
+function findTakenSlot(key: string, ownFiles: Iterable<[string, unknown]>): string | undefined {
+	for (const [rel] of ownFiles) if (isOtherTemplateSlot(key, rel)) return rel;
+	return undefined;
+}
+
+/** The files the other templates' records claim, from those whose key is valid and free. */
 function listOtherTemplateClaims(root: string): Set<string> {
+	const ownPath = join(root, TEMPLATE_FILES);
+	const own = existsSync(ownPath) ? Object.entries(readHashes(ownPath)) : [];
 	const claims = new Set<string>();
 	for (const record of listOtherRecords(root)) {
+		const key = OTHER_TEMPLATE_FILES.exec(record)?.[1] ?? "";
+		if (!OTHER_TEMPLATE_NAME.test(key) || findTakenSlot(key, own)) continue;
 		for (const rel of Object.keys(readHashes(join(root, record)))) claims.add(rel);
 	}
 	return claims;
@@ -168,29 +182,49 @@ function listOtherTemplateFileErrors(root: string): string[] {
 	const errors: string[] = [];
 	const owners = new Map<string, string>();
 	const ownPath = join(root, TEMPLATE_FILES);
-	if (existsSync(ownPath)) {
-		for (const rel of Object.keys(readHashes(ownPath))) owners.set(rel, TEMPLATE_FILES);
-	}
+	const own = existsSync(ownPath) ? Object.entries(readHashes(ownPath)) : [];
+	for (const [rel] of own) owners.set(rel, TEMPLATE_FILES);
 	for (const record of listOtherRecords(root)) {
 		const name = OTHER_TEMPLATE_FILES.exec(record)?.[1] ?? "";
 		if (!OTHER_TEMPLATE_NAME.test(name)) {
 			errors.push(`${record}: the template's name must match ${OTHER_TEMPLATE_NAME.source}`);
 			continue;
 		}
-		const hashes = readHashes(join(root, record));
-		const fix = `change it in the template that delivers ${record} and bring it with copier update`;
-		errors.push(...listChangedFiles(root, hashes, fix));
-		for (const rel of Object.keys(hashes)) {
-			if (!canOtherTemplateDeliver(name, rel)) {
-				errors.push(
-					`${rel}: ${record} delivers a file only brain-template manages; its own go in ${OTHER_TEMPLATE_SLOTS.replaceAll("<key>", name)}`,
-				);
-			}
-			const owner = owners.get(rel);
-			if (owner)
-				errors.push(`${rel}: in both ${owner} and ${record}; one template manages each file`);
-			else owners.set(rel, record);
+		const taken = findTakenSlot(name, own);
+		if (taken) {
+			errors.push(
+				`${record}: the key "${name}" takes ${taken}, which brain-template delivers; the template needs another key`,
+			);
+			continue;
 		}
+		errors.push(...listRecordErrors(root, record, name, owners));
+	}
+	return errors;
+}
+
+/**
+ * The errors of one other template's record, `record` with key `key`: its files changed or missing,
+ * delivered outside its slots, or already in `owners`, which it then joins.
+ */
+function listRecordErrors(
+	root: string,
+	record: string,
+	key: string,
+	owners: Map<string, string>,
+): string[] {
+	const hashes = readHashes(join(root, record));
+	const fix = `change it in the template that delivers ${record} and bring it with copier update`;
+	const errors = listChangedFiles(root, hashes, fix);
+	for (const rel of Object.keys(hashes)) {
+		if (!canOtherTemplateDeliver(key, rel)) {
+			errors.push(
+				`${rel}: ${record} delivers a file only brain-template manages; its own go in ${OTHER_TEMPLATE_SLOTS.replaceAll("<key>", key)}`,
+			);
+		}
+		const owner = owners.get(rel);
+		if (owner)
+			errors.push(`${rel}: in both ${owner} and ${record}; one template manages each file`);
+		else owners.set(rel, record);
 	}
 	return errors;
 }

@@ -148,14 +148,20 @@ describe("records of other templates", () => {
 		]);
 	});
 
-	it("flags a file in another template's slot that brain-template also delivers", () => {
-		const root = brain();
-		const own = {
-			".github/workflows/check.yml": hashFile(join(root, ".github/workflows/check.yml")),
-		};
-		writeFile(root, ".template-files.check.json", JSON.stringify({ files: own }));
+	it("refuses a key whose workflows would be named like brain-template's", () => {
+		const root = brainWithSlots("check", [".github/workflows/check-nightly.yml"]);
 		expect(listTemplateFileErrors(root)).toEqual([
-			".github/workflows/check.yml: in both .template-files.json and .template-files.check.json; one template manages each file",
+			'.template-files.check.json: the key "check" takes .github/workflows/check.yml, which brain-template delivers; the template needs another key',
+		]);
+	});
+
+	it("refuses a key whose scripts folder is brain-template's, and does not excuse its files", () => {
+		const root = brainWithSlots("lib", ["scripts/lib/extra.ts"]);
+		expect(listTemplateFileErrors(root)).toEqual([
+			expect.stringMatching(/^scripts\/lib\/extra\.ts: not from the template/),
+			expect.stringMatching(
+				/^\.template-files\.lib\.json: the key "lib" takes scripts\/lib\/.+, which brain-template delivers/,
+			),
 		]);
 	});
 
