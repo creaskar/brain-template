@@ -224,7 +224,7 @@ Everything in a brain belongs to the company: it lives in the company's own repo
 - **Only for your company:** fork this template, change the fork, and point the brain at it once with `uvx copier update --vcs-ref <tag>` after editing `_src_path` in `.copier-answers.yml`. Your brain keeps receiving updates, now from your fork, which can still pull ours.
 - **A setting, not a file:** most differences between companies are answers or configuration (`brain.config.yaml`). Prefer those before forking.
 - **A block of another template:** another template can add a top-level block to `brain.config.yaml` with its schema in `extensions/<key>.schema.json`. `pnpm check` validates the block against that schema and rejects a block without one.
-- **Files of another template:** a template applied next to this one, with its own answers file, records what it delivered in `.template-files.<name>.json`. `pnpm check` compares those files as it does its own, and fails if two templates claim the same file or if another one delivers into what this template manages.
+- **Files of another template:** a template applied next to this one, with its own answers file, records what it delivered in `.template-files.<key>.json`. `pnpm check` compares those files as it does its own, and fails if two templates claim the same file or if another one delivers into what this template manages. Its only places there are `scripts/<key>/`, for its scripts, and `.github/workflows/<key>.yml` or `<key>-*.yml`, for its workflows.
 
 ### Leaving the template
 

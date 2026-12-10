@@ -9,7 +9,7 @@
 		".prettierrc": "ee4b05aec0f5fede1b3ed9f502b6017017a8c9b9117cb1393b78c9424b6ad8d5",
 		"CLAUDE.md": "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49",
 		"eslint.config.mjs": "673391621ba6511e17567ea2de0280975428aa2b3800cd86909454af4e704300",
-		"knip.jsonc": "5f3df3be7009474119978d9ccbf1ad238799e9f9aade52f4a4d5cdeed5d73d8f",
+		"knip.jsonc": "25c1a820eb9d8986a9a6d3e16cad159629939c57f39920dea65b4ea054864c3d",
 		"package.json": "f5a49d572033f487530a722606abea258dd736b37eb921240540e6d8c9aa537b",
 		"pnpm-lock.yaml": "e095555f0add65eebd7453eea49888fdb4ced9f4eeb7712daf4e25e050472223",
 		"schemas/catalog.schema.json": "fe549b2d21073edce0e0d34508941d2acaada1fc0073031600acc255726ebfdc",
@@ -29,7 +29,7 @@
 		"scripts/lib/review.ts": "8542af7439bab5a9149ecfd1489b585a51eccb8a82ff61cd12092202f4bdd217",
 		"scripts/lib/schemas.ts": "6042ea745387101a14a70ec20da757bf794fd7ebcf619f3671be1ff82459b36a",
 		"scripts/lib/tables.ts": "2f1d788a4aeca3b8e6c59889e26052f5479657e06edd7efe6d8fb70862818863",
-		"scripts/lib/template-files.ts": "325c89d4e360ec1ae7505f33906b934637df66282d3b9ca58bbc85b240e93938",
+		"scripts/lib/template-files.ts": "dbe4d77055dadcf535255b8ca9e8c3b02725d5cc95eb37707019ec16cda99820",
 		"scripts/repo-sync.ts": "f2f176fab5529b10de620d593d067d45635e7da5fc935bb1c0309b8abfc2e09c",
 		"scripts/review.ts": "a4f59d4e9effc7523163793ebfe9acee50d1eb90b91402f30c8024366df38310",
 		"tsconfig.json": "5373509269bbdb7635e0953d24c53bd022762f12b91465d720d740ef102d2d63"

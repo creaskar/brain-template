@@ -2,6 +2,12 @@
 
 Every release of the template, newest first. Versions follow [semantic versioning](https://semver.org/): a major version may break a brain, and says how to upgrade. `schema_version` changes only when the shape of `brain.config.yaml` changes, and then the release ships its migration.
 
+## Unreleased
+
+- **Another template can bring its own scripts and workflows**: by the key of its record, `.template-files.<key>.json`, it may deliver scripts in `scripts/<key>/` and workflows as `.github/workflows/<key>.yml` or `<key>-*.yml`, the only paths of its own inside what brain-template manages. `schemas/` and the tooling files stay brain-template's alone, a script of the brain's own in `scripts/<key>/` still fails, and a path in two records fails as before. `knip.jsonc` takes the scripts of `scripts/<key>/` as entries.
+
+Upgrading: nothing to do; `copier update` as always.
+
 ## 2.2.1 (2026-12-10)
 
 - **Prettier leaves alone the answers and record of every template a brain applies**: the brain's `.prettierignore` names `.copier-answers*.yml` and `.template-files*.json`, so a second template applied next to this one with its own answers file (`-a`) does not fail `pnpm format:check` with the files Copier and its tools rewrite.

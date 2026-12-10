@@ -1,8 +1,9 @@
 {
 	// `pnpm unused`: files, exports and dependencies nothing uses. The entries are the commands of
-	// `package.json`, one script each.
+	// `package.json`, one script each, and the scripts another template delivers in `scripts/<key>/`,
+	// which the brain runs with node; `scripts/lib/` is this template's library, not an entry.
 	"$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
-	"entry": ["scripts/*.ts"],
+	"entry": ["scripts/*.ts", "scripts/*/*.ts", "!scripts/lib/**"],
 	"project": ["scripts/**/*.ts"],
 	// An export its own file uses is the file's public name for it.
 	"ignoreExportsUsedInFile": true,

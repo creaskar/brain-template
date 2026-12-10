@@ -30,6 +30,20 @@ export const MANAGED_PATHS = [
 /** Folders that hold only what the template delivered: a file of the brain's own there is an error. */
 const TEMPLATE_ONLY_FOLDERS = ["scripts/", "schemas/"];
 
+/**
+ * Where another template, by the key of its record `.template-files.<key>.json`, may deliver inside
+ * what this template manages: its scripts in a folder of its own, `scripts/<key>/`, and its
+ * workflows as `.github/workflows/<key>.yml` or `<key>-*.yml`, since a workflow has no other place.
+ * This template never delivers a path of that shape; a file two records claim fails all the same.
+ */
+function isOtherTemplateSlot(key: string, rel: string): boolean {
+	if (rel.startsWith(`scripts/${key}/`)) return true;
+	const workflow = /^\.github\/workflows\/([^/]+)\.yml$/.exec(rel)?.[1];
+	return workflow === key || (workflow?.startsWith(`${key}-`) ?? false);
+}
+
+const OTHER_TEMPLATE_SLOTS = "scripts/<key>/ and .github/workflows/<key>.yml or <key>-*.yml";
+
 /** Copier's record of the template and version a brain follows; without it, the brain left the template. */
 const ANSWERS_FILE = ".copier-answers.yml";
 
@@ -101,6 +115,27 @@ function isManagedPath(rel: string): boolean {
 	return MANAGED_PATHS.some((path) => rel === path || rel.startsWith(`${path}/`));
 }
 
+/** Whether the template of `key` may deliver `rel`: outside what this one manages, or in its slots. */
+function canOtherTemplateDeliver(key: string, rel: string): boolean {
+	return !isManagedPath(rel) || isOtherTemplateSlot(key, rel);
+}
+
+/** The records of the other templates applied to the brain, by file name, in order. */
+function listOtherRecords(root: string): string[] {
+	return readdirSync(root)
+		.filter((name) => name !== TEMPLATE_FILES && OTHER_TEMPLATE_FILES.test(name))
+		.sort();
+}
+
+/** The files the other templates' records claim, whatever their checks find. */
+function listOtherTemplateClaims(root: string): Set<string> {
+	const claims = new Set<string>();
+	for (const record of listOtherRecords(root)) {
+		for (const rel of Object.keys(readHashes(join(root, record)))) claims.add(rel);
+	}
+	return claims;
+}
+
 /** This template's own record: each managed file missing, edited, or added where only its files belong. */
 function listOwnTemplateFileErrors(root: string): string[] {
 	const path = join(root, TEMPLATE_FILES);
@@ -110,8 +145,13 @@ function listOwnTemplateFileErrors(root: string): string[] {
 		return [`${TEMPLATE_FILES} is missing: bring it with copier update`];
 	}
 	const files = readHashes(path);
+	// A file another template claims is that record's to check, below.
+	const claims = listOtherTemplateClaims(root);
 	const added = listManagedFiles(root).filter(
-		(rel) => !(rel in files) && TEMPLATE_ONLY_FOLDERS.some((folder) => rel.startsWith(folder)),
+		(rel) =>
+			!(rel in files) &&
+			!claims.has(rel) &&
+			TEMPLATE_ONLY_FOLDERS.some((folder) => rel.startsWith(folder)),
 	);
 	return [
 		...listChangedFiles(root, files, FIX),
@@ -121,7 +161,8 @@ function listOwnTemplateFileErrors(root: string): string[] {
 
 /**
  * The records of the other templates: each file changed or missing, each file two records claim, and
- * each file another template delivers where only this one's belong.
+ * each file another template delivers where only this one's belong: anywhere it manages but that
+ * template's slots.
  */
 function listOtherTemplateFileErrors(root: string): string[] {
 	const errors: string[] = [];
@@ -130,10 +171,7 @@ function listOtherTemplateFileErrors(root: string): string[] {
 	if (existsSync(ownPath)) {
 		for (const rel of Object.keys(readHashes(ownPath))) owners.set(rel, TEMPLATE_FILES);
 	}
-	const records = readdirSync(root)
-		.filter((name) => name !== TEMPLATE_FILES && OTHER_TEMPLATE_FILES.test(name))
-		.sort();
-	for (const record of records) {
+	for (const record of listOtherRecords(root)) {
 		const name = OTHER_TEMPLATE_FILES.exec(record)?.[1] ?? "";
 		if (!OTHER_TEMPLATE_NAME.test(name)) {
 			errors.push(`${record}: the template's name must match ${OTHER_TEMPLATE_NAME.source}`);
@@ -143,8 +181,10 @@ function listOtherTemplateFileErrors(root: string): string[] {
 		const fix = `change it in the template that delivers ${record} and bring it with copier update`;
 		errors.push(...listChangedFiles(root, hashes, fix));
 		for (const rel of Object.keys(hashes)) {
-			if (isManagedPath(rel)) {
-				errors.push(`${rel}: ${record} delivers a file only brain-template manages`);
+			if (!canOtherTemplateDeliver(name, rel)) {
+				errors.push(
+					`${rel}: ${record} delivers a file only brain-template manages; its own go in ${OTHER_TEMPLATE_SLOTS.replaceAll("<key>", name)}`,
+				);
 			}
 			const owner = owners.get(rel);
 			if (owner)
