@@ -2,7 +2,7 @@
 
 Every release of the template, newest first. Versions follow [semantic versioning](https://semver.org/): a major version may break a brain, and says how to upgrade. `schema_version` changes only when the shape of `brain.config.yaml` changes, and then the release ships its migration.
 
-## Unreleased
+## 2.2.1 (2026-12-10)
 
 - **Prettier leaves alone the answers and record of every template a brain applies**: the brain's `.prettierignore` names `.copier-answers*.yml` and `.template-files*.json`, so a second template applied next to this one with its own answers file (`-a`) does not fail `pnpm format:check` with the files Copier and its tools rewrite.
 
