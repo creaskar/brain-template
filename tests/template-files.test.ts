@@ -82,6 +82,15 @@ function brainWithTeamTemplate(files: Record<string, string> = {}): string {
 	return root;
 }
 
+/** A brain where the template of `key` delivered `paths`, each with its record entry. */
+function brainWithSlots(key: string, paths: string[]): string {
+	const root = brain();
+	for (const rel of paths) writeFile(root, rel, "# delivered\n");
+	const files = Object.fromEntries(paths.map((rel) => [rel, hashFile(join(root, rel))]));
+	writeFile(root, `.template-files.${key}.json`, JSON.stringify({ files }));
+	return root;
+}
+
 describe("records of other templates", () => {
 	it("accepts a second record that claims files no other record does", () => {
 		expect(listTemplateFileErrors(brainWithTeamTemplate())).toEqual([]);
@@ -111,8 +120,56 @@ describe("records of other templates", () => {
 		const check = { "scripts/check.ts": hashFile(join(root, "scripts/check.ts")) };
 		writeFile(root, ".template-files.team.json", JSON.stringify({ files: check }));
 		expect(listTemplateFileErrors(root)).toEqual([
-			"scripts/check.ts: .template-files.team.json delivers a file only brain-template manages",
+			"scripts/check.ts: .template-files.team.json delivers a file only brain-template manages; its own go in scripts/team/ and .github/workflows/team.yml or team-*.yml",
 			"scripts/check.ts: in both .template-files.json and .template-files.team.json; one template manages each file",
+		]);
+	});
+
+	it("accepts another template's scripts in scripts/<key>/ and its workflows named after it", () => {
+		const root = brainWithSlots("team", [
+			"scripts/team/settings.ts",
+			".github/workflows/team.yml",
+			".github/workflows/team-nightly.yml",
+		]);
+		expect(listTemplateFileErrors(root)).toEqual([]);
+	});
+
+	it("flags another template's file outside its slots: a loose script, a schema, a workflow of another name", () => {
+		const root = brainWithSlots("team", [
+			"scripts/team-settings.ts",
+			"schemas/team.schema.json",
+			".github/workflows/teams.yml",
+		]);
+		const slots = "its own go in scripts/team/ and .github/workflows/team.yml or team-*.yml";
+		expect(listTemplateFileErrors(root)).toEqual([
+			`scripts/team-settings.ts: .template-files.team.json delivers a file only brain-template manages; ${slots}`,
+			`schemas/team.schema.json: .template-files.team.json delivers a file only brain-template manages; ${slots}`,
+			`.github/workflows/teams.yml: .template-files.team.json delivers a file only brain-template manages; ${slots}`,
+		]);
+	});
+
+	it("refuses a key whose workflows would be named like brain-template's", () => {
+		const root = brainWithSlots("check", [".github/workflows/check-nightly.yml"]);
+		expect(listTemplateFileErrors(root)).toEqual([
+			'.template-files.check.json: the key "check" takes .github/workflows/check.yml, which brain-template delivers; the template needs another key',
+		]);
+	});
+
+	it("refuses a key whose scripts folder is brain-template's, and does not excuse its files", () => {
+		const root = brainWithSlots("lib", ["scripts/lib/extra.ts"]);
+		expect(listTemplateFileErrors(root)).toEqual([
+			expect.stringMatching(/^scripts\/lib\/extra\.ts: not from the template/),
+			expect.stringMatching(
+				/^\.template-files\.lib\.json: the key "lib" takes scripts\/lib\/.+, which brain-template delivers/,
+			),
+		]);
+	});
+
+	it("still flags a script of the brain's own in another template's folder", () => {
+		const root = brainWithSlots("team", ["scripts/team/settings.ts"]);
+		writeFile(root, "scripts/team/own.ts", "export {};\n");
+		expect(listTemplateFileErrors(root)).toEqual([
+			expect.stringMatching(/^scripts\/team\/own\.ts: not from the template/),
 		]);
 	});
 
