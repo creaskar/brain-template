@@ -1,0 +1,117 @@
+name: Dependabot merge
+
+# Merges a Dependabot pull request once the release role has reviewed it.
+#
+# The release role reviews each Dependabot pull request with its CI green, comments «Approved» and
+# adds the `dependabot: merge` label. That label starts this workflow, which merges the pull request
+# unless `scripts/dependabot-merge.ts` leaves it for a person: a major version, a change to
+# `.github/` (it needs a security review) or a base other than `main`. Then it says why in a
+# comment, and a person merges it as before.
+#
+# The merge goes through its own GitHub App, not through this workflow's token: GitHub starts no
+# workflow for what `GITHUB_TOKEN` does, so a merge made with it would reach `main` without its CI.
+# The app can only write content and pull requests, in the repositories it is installed on, and
+# `.github/rulesets/require-ci-on-pull-requests.json` keeps it from merging a red pull request.
+#
+# `pull_request_target`, not `pull_request`: this file and the actions it pins come from the base
+# branch, already reviewed, never from the pull request. A Dependabot pull request for Actions
+# edits those very pins, and with `pull_request` its new versions would run with the app's key
+# before anyone reviewed them. Nothing of the pull request's code runs here.
+on:
+  pull_request_target:
+    types: [labeled]
+
+permissions: {}
+
+jobs:
+  merge:
+    name: Merge
+    # Only a Dependabot pull request, only this label, and only when the app the release role labels
+    # with adds it: its login is the `DEPENDABOT_MERGE_LABELER` repository variable (`<name>[bot]`).
+    # The label is the approval, so no person and no other app or workflow can give it; without the
+    # variable nothing merges.
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.label.name == 'dependabot: merge' &&
+      github.event.sender.type == 'Bot' &&
+      vars.DEPENDABOT_MERGE_LABELER != '' &&
+      github.event.sender.login == vars.DEPENDABOT_MERGE_LABELER
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # To read the changed files and, when it does not merge, to say why.
+      pull-requests: write
+    steps:
+      - name: Read the update
+        id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+      - name: List the changed files
+        id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          {
+            echo "list<<EOF"
+            gh pr diff "$PR_NUMBER" -R "$GITHUB_REPOSITORY" --name-only
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      # The rule comes from the base branch, never from the pull request's own code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: |
+            package.json
+            scripts/dependabot-merge.ts
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      # Node alone: the script has no dependencies, so the project is not installed. The minimum
+      # Node of `engines.node`, as `ci.yml` reads it.
+      - name: Minimum Node
+        id: node
+        run: echo "version=$(jq -r '.engines.node' package.json | sed 's/^>=//')" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: ${{ steps.node.outputs.version }}
+
+      - name: Decide
+        id: decision
+        env:
+          BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
+          UPDATE_TYPE: ${{ steps.metadata.outputs.update-type }}
+          CHANGED_FILES: ${{ steps.files.outputs.list }}
+        run: node scripts/dependabot-merge.ts
+
+      # The app's key is used only when the decision is to merge.
+      - name: Merge token
+        if: steps.decision.outputs.merge == 'true'
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.DEPENDABOT_MERGE_APP_ID }}
+          private-key: ${{ secrets.DEPENDABOT_MERGE_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      # Tied to the head the pull request had when it was labeled: if Dependabot rebased it since,
+      # the merge is refused. The branch rules require the CI green, so a red one fails here, in sight.
+      - name: Merge
+        if: steps.decision.outputs.merge == 'true'
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: gh pr merge "$PR_NUMBER" -R "$GITHUB_REPOSITORY" --squash --match-head-commit "$HEAD_SHA"
+
+      - name: Say why it is left for a person
+        if: steps.decision.outputs.merge == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REASON: ${{ steps.decision.outputs.reason }}
+        run: |
+          gh pr comment "$PR_NUMBER" -R "$GITHUB_REPOSITORY" --body "Not merged automatically: $REASON."

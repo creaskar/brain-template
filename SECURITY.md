@@ -15,7 +15,7 @@ Include what is affected (a script, the CI workflow, a generated file), the step
 
 ## Dependencies
 
-Dependabot updates the dependencies here and the ones a brain receives (`/template`), together with the workflow actions: one grouped pull request a month, seven days after a release, without major versions ([`.github/dependabot.yml`](.github/dependabot.yml)). A brain has no Dependabot of its own, because its `package.json`, lockfile and workflows come from the template as they are: the bumps reach it in a release. Its vulnerability alerts stay on in its own repository. `tests/action-pins.test.ts` keeps the brain's workflows on the same pinned commits as this repository's CI.
+Dependabot updates the dependencies here and the ones a brain receives (`/template`), together with the workflow actions: one grouped pull request a month, seven days after a release, without major versions ([`.github/dependabot.yml`](.github/dependabot.yml)). Once reviewed and labelled `dependabot: merge`, a pull request is merged by [`.github/workflows/dependabot-merge.yml`](.github/workflows/dependabot-merge.yml) through its own GitHub App, only with every check of the CI green ([`.github/rulesets/`](.github/rulesets/require-ci-on-pull-requests.json)), and never a major version or a change to `.github/`, which a person merges. A brain has no Dependabot of its own, because its `package.json`, lockfile and workflows come from the template as they are: the bumps reach it in a release. Its vulnerability alerts stay on in its own repository. `tests/action-pins.test.ts` keeps the brain's workflows on the same pinned commits as this repository's CI.
 
 ## Scope
 

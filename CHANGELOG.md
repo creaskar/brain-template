@@ -2,6 +2,12 @@
 
 Every release of the template, newest first. Versions follow [semantic versioning](https://semver.org/): a major version may break a brain, and says how to upgrade. `schema_version` changes only when the shape of `brain.config.yaml` changes, and then the release ships its migration.
 
+## 2.3.1 (2026-12-18)
+
+- **A reviewed Dependabot pull request merges itself**: once labelled `dependabot: merge`, `.github/workflows/dependabot-merge.yml` merges it through its own GitHub App, unless it brings a major version or changes `.github/`, which a person merges and the workflow says why. A ruleset in `.github/rulesets/` makes `main` require every check of `ci.yml`, so the app never merges a red pull request.
+
+Upgrading: nothing to do in a brain. The change is this repository's own CI.
+
 ## 2.3.0 (2026-12-10)
 
 - **Another template can bring its own scripts and workflows**: by the key of its record, `.template-files.<key>.json`, it may deliver scripts in `scripts/<key>/` and workflows as `.github/workflows/<key>.yml` or `<key>-*.yml`, the only paths of its own inside what brain-template manages. `schemas/` and the tooling files stay brain-template's alone, a script of the brain's own in `scripts/<key>/` still fails, and a path in two records fails as before. A key whose slots hold a path brain-template delivers (`lib`, for `scripts/lib/`; `check`, for `check.yml`) is refused. `knip.jsonc` takes the scripts of `scripts/<key>/` as entries.
