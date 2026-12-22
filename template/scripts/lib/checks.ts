@@ -9,6 +9,7 @@ import {
 	toModulesFile,
 	type Catalog,
 } from "./catalog.ts";
+import { listAccessFileErrors } from "./access.ts";
 import { listContractErrors } from "./contracts.ts";
 import { buildLanguageSelector, readBrainDocs, toLanguagePath, type BrainDoc } from "./docs.ts";
 import { listGeneratedFiles } from "./generated.ts";
@@ -342,6 +343,7 @@ export function runChecks(root: string): CheckResult[] {
 				: ["needs a valid catalog"],
 		},
 		{ name: "contracts", errors: listContractErrors(root) },
+		{ name: "access", errors: listAccessFileErrors(root) },
 		{ name: "template", errors: listTemplateFileErrors(root) },
 	];
 }

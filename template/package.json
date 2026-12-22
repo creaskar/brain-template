@@ -11,6 +11,7 @@
 		"generate": "node scripts/generate.ts",
 		"review": "node scripts/review.ts",
 		"repo:sync": "node scripts/repo-sync.ts",
+		"access:sync": "node scripts/access-sync.ts",
 		"typecheck": "tsc",
 		"lint": "eslint .",
 		"unused": "knip",

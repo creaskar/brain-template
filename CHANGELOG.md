@@ -2,6 +2,12 @@
 
 Every release of the template, newest first. Versions follow [semantic versioning](https://semver.org/): a major version may break a brain, and says how to upgrade. `schema_version` changes only when the shape of `brain.config.yaml` changes, and then the release ships its migration.
 
+## 2.4.0 (2026-12-22)
+
+- **Who can do what in the GitHub organization can live in one file**: `00-company/access.yaml` declares the organization's settings (2FA, base permission, repository creation), its owners (at most two), each team with its members and its role on each repository, and its outside collaborators. `schemas/access.schema.json` validates it in `pnpm check`. `pnpm access:sync --check`, run as an owner of the organization, compares it with GitHub and names each access given or taken by hand. It only reads: applying the file is not part of this release.
+
+Upgrading: nothing to do; the file is optional, and a brain without it passes `pnpm check` as before.
+
 ## 2.3.1 (2026-12-18)
 
 - **A reviewed Dependabot pull request merges itself**: once labelled `dependabot: merge`, `.github/workflows/dependabot-merge.yml` merges it through its own GitHub App, unless it brings a major version or changes `.github/`, which a person merges and the workflow says why. A ruleset in `.github/rulesets/` makes `main` require every check of `ci.yml`, so the app never merges a red pull request.

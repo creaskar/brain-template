@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Ajv2020, type ValidateFunction } from "ajv/dist/2020.js";
 
-export type SchemaName = "config" | "frontmatter" | "catalog" | "contracts";
+export type SchemaName = "config" | "frontmatter" | "catalog" | "contracts" | "access";
 
 /**
  * Where another template delivers the schema of a top-level block it adds to `brain.config.yaml`:
