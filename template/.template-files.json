@@ -5,6 +5,7 @@
 		".gitattributes": "0494120b0ee8736b5547b72b9a54e69bef12ff282e380b2166d40d214b54464e",
 		".github/workflows/check.yml": "bde2eeba6b90d2bdb679f18e1b49ff5c105da8def0db2014efa9936dc0d10615",
 		".gitignore": "bfbb0a0a3d2ecb579829059812aacba4d38fba83aadc69fa53daceb36ac668f7",
+		".gitleaks.toml": "493c48b0e186ce3a811cf1bbd087fb3510ac1be97b67157d91b5b7014426121e",
 		".prettierignore": "aad2b5e21a51658cc4a0cd9fab73a30f29c1d74c1a6a1aa00db8fd61a4631566",
 		".prettierrc": "ee4b05aec0f5fede1b3ed9f502b6017017a8c9b9117cb1393b78c9424b6ad8d5",
 		"CLAUDE.md": "336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49",
@@ -32,7 +33,7 @@
 		"scripts/lib/review.ts": "8542af7439bab5a9149ecfd1489b585a51eccb8a82ff61cd12092202f4bdd217",
 		"scripts/lib/schemas.ts": "4553f11461343d0adba0d097a9cea605fbe0b2c9ce46ccc3619b0dd2be364360",
 		"scripts/lib/tables.ts": "2f1d788a4aeca3b8e6c59889e26052f5479657e06edd7efe6d8fb70862818863",
-		"scripts/lib/template-files.ts": "acca1c8cdece11af555cfbfa3455505260f8e09a022bf7d22f31fa213eda76fe",
+		"scripts/lib/template-files.ts": "e3b95921ad3a7beca4ef217b19f024de95fc471a922e20bdd19d6f4a571881cf",
 		"scripts/repo-sync.ts": "f2f176fab5529b10de620d593d067d45635e7da5fc935bb1c0309b8abfc2e09c",
 		"scripts/review.ts": "a4f59d4e9effc7523163793ebfe9acee50d1eb90b91402f30c8024366df38310",
 		"tsconfig.json": "5373509269bbdb7635e0953d24c53bd022762f12b91465d720d740ef102d2d63"

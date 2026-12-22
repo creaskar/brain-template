@@ -22,6 +22,8 @@ export const MANAGED_PATHS = [
 	"CLAUDE.md",
 	".editorconfig",
 	".prettierrc",
+	// Managed so that a brain cannot widen what gitleaks forgives without the check seeing it.
+	".gitleaks.toml",
 	".gitattributes",
 	".gitignore",
 	".prettierignore",

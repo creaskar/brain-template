@@ -31,7 +31,7 @@ describe(".gitleaks.toml", () => {
 		const [path] = paths;
 		for (const file of [
 			".template-files.json",
-			".template-files.office.json",
+			".template-files.extra.json",
 			"template/.template-files.json",
 		]) {
 			expect(path?.test(file), file).toBe(true);
