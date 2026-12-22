@@ -5,6 +5,7 @@ Every release of the template, newest first. Versions follow [semantic versionin
 ## 2.4.0 (2026-12-22)
 
 - **Who can do what in the GitHub organization can live in one file**: `00-company/access.yaml` declares the organization's settings (2FA, base permission, repository creation), its owners (at most two), each team with its members and its role on each repository, and its outside collaborators. `schemas/access.schema.json` validates it in `pnpm check`. `pnpm access:sync --check`, run as an owner of the organization, compares it with GitHub and names each access given or taken by hand. It only reads: applying the file is not part of this release.
+- **gitleaks no longer reads a file's hash as a key**: `.gitleaks.toml`, in this repository and in the brain, keeps gitleaks' default rules and forgives a value only when it is exactly a SHA-256 inside a `.template-files*.json` record. A path with a word such as `access` had made `generic-api-key` fail the Secrets job.
 
 Upgrading: nothing to do; the file is optional, and a brain without it passes `pnpm check` as before.
 

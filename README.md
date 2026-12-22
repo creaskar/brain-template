@@ -66,7 +66,7 @@ brain/
 └── package.json
 ```
 
-Every folder opens with a README that says what it holds and what it does not. `60-clients/` only exists if the company keeps client records, and `.editorconfig`, `.prettierrc` and `.gitattributes` give every brain the same format and line endings on Windows, macOS and Linux. The scripts are linted with `eslint.config.mjs` (`pnpm lint`: typescript-eslint's strict presets, SonarJS and the shape of the names) and checked for unused code with `knip.jsonc` (`pnpm unused`), the same as this repository's own.
+Every folder opens with a README that says what it holds and what it does not. `60-clients/` only exists if the company keeps client records, and `.editorconfig`, `.prettierrc` and `.gitattributes` give every brain the same format and line endings on Windows, macOS and Linux. `.gitleaks.toml` keeps gitleaks' default rules and forgives only the SHA-256 of each file in the template's record. The scripts are linted with `eslint.config.mjs` (`pnpm lint`: typescript-eslint's strict presets, SonarJS and the shape of the names) and checked for unused code with `knip.jsonc` (`pnpm unused`), the same as this repository's own.
 
 ## How it works
 

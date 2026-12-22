@@ -1,0 +1,14 @@
+# gitleaks keeps its default rules; this only forgives what is known not to be a secret.
+[extend]
+useDefault = true
+
+# The record of the template's files maps each path to its SHA-256, and a path that holds a word such
+# as "access" or "token" makes `generic-api-key` read the hash as a key. Forgiven only in that record
+# and only for a value that is exactly a SHA-256: any other value there, or a hash in another file,
+# still fails.
+[[allowlists]]
+description = "SHA-256 of each file in the template's record"
+condition = "AND"
+paths = ['''(^|/)\.template-files(\.[a-z0-9_]+)?\.json$''']
+regexTarget = "secret"
+regexes = ['''^[0-9a-f]{64}$''']
