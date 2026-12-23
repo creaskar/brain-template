@@ -182,7 +182,7 @@ The first hour with a new brain, from what the company already has to an agent t
 
 1. **Drop in what you already have.** Notes, the pitch, a wiki export, a meeting summary: as files in `inbox/`, raw.
 2. **Distill it.** `/brain-ingest` moves each fact to the folder it belongs to, as a `draft`, and writes down in `inbox/questions.md` what contradicts or is unclear.
-3. **Review and confirm.** Answer `inbox/questions.md`, read the drafts and turn what is right into `status: active`. Nothing is `active` until a person says so.
+3. **Review and confirm.** Answer `inbox/questions.md`, read the drafts and turn what is right into `status: active`: a decision only when a person approves it, a fact once it is checked against its source. What nobody knows yet stays a `draft`, with its question in `inbox/questions.md`.
 4. **List your products** in `20-product/catalog.yaml`, each with its status (`idea` to `live`). `pnpm generate` builds the table and the dependency diagram from it.
 5. **Record a decision.** `/brain-adr "Title of the decision"` creates the next numbered record in `70-decisions/`, with its context, alternatives and consequences.
 6. **Ask it.** `/brain-ask "What do we sell, and to whom?"` answers only with the brain and cites each file; what it does not know becomes a question in `inbox/`.

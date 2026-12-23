@@ -46,7 +46,7 @@ flowchart LR
 
 1. **Drop in what you already have** (notes, the pitch, a wiki export) as files in [`inbox/`](inbox/README.md), raw.
 2. **Distill it** with `/brain-ingest`: each fact goes to its folder as a `draft`, and what contradicts stays as a question in [`inbox/questions.md`](inbox/questions.md).
-3. **Review and confirm:** answer the questions and turn what is right into `status: active`. Nothing is `active` until a person says so.
+3. **Review and confirm:** answer the questions and turn what is right into `status: active`: a decision only when a person approves it, a fact once it is checked against its source. What nobody knows yet stays a `draft`, with its question in `inbox/questions.md`.
 4. **List your products** in [`20-product/catalog.yaml`](20-product/catalog.yaml) and run `pnpm generate`, which builds the table and the diagram.
 5. **Record a decision** with `/brain-adr "Title"` and **ask it** with `/brain-ask "What do we sell, and to whom?"`: it answers only with the brain and cites each file.
 

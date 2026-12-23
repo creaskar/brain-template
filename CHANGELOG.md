@@ -6,8 +6,9 @@ Every release of the template, newest first. Versions follow [semantic versionin
 
 - **A company chooses the language of its brain**: the brain's `AGENTS.md` and README say that documents go in the first of `languages` in `brain.config.yaml`, which the scripts already read, instead of always in English. A new brain still starts in English, and `AGENTS.md`, `CLAUDE.md`, and folder, file and key names stay in it.
 - **`AGENTS.md` no longer says that `pnpm check` fails when it is edited**: it never did. A company may add its own rules there, in the folders' READMEs and in `.claude/commands/`, and an update merges both.
+- **The README says who makes a page `active`, as `AGENTS.md` already did**: a decision only when a person approves it, a fact once it is checked against its source. It used to promise that nothing was `active` until a person said so.
 
-Upgrading: nothing to do; `copier update` as always.
+Upgrading: `copier update` as always. It leaves a brain's own `README.md` alone, so its «First steps» and «Conventions» keep the old sentences until you change them.
 
 ## 2.4.0 (2026-12-22)
 
