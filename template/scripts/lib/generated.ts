@@ -20,8 +20,8 @@ interface IndexLabels {
 	catalogSummary: string;
 }
 
-// The fixed texts of what is generated, by language. The brain writes in English, and a language
-// without an entry, which a brain that lists more in `languages` may have, uses English too.
+// The fixed texts of what is generated, by language. Only English has an entry: any other language
+// of the brain's `languages` gets these texts in English, around its own titles and summaries.
 const INDEX_LABELS: Record<string, IndexLabels> = {
 	en: {
 		intro: "Read AGENTS.md before writing here.",

@@ -4,7 +4,7 @@ Every release of the template, newest first. Versions follow [semantic versionin
 
 ## 2.5.0 (unreleased)
 
-- **A company chooses the language of its brain**: the brain's `AGENTS.md` and README say that documents go in the first of `languages` in `brain.config.yaml`, which the scripts already read, instead of always in English. A new brain still starts in English, and folder, file and key names stay in it.
+- **A company chooses the language of its brain**: the brain's `AGENTS.md` and README say that documents go in the first of `languages` in `brain.config.yaml`, which the scripts already read, instead of always in English. A new brain still starts in English, and `AGENTS.md`, `CLAUDE.md`, and folder, file and key names stay in it.
 - **`AGENTS.md` no longer says that `pnpm check` fails when it is edited**: it never did. A company may add its own rules there, in the folders' READMEs and in `.claude/commands/`, and an update merges both.
 
 Upgrading: nothing to do; `copier update` as always.

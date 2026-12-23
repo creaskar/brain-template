@@ -27,7 +27,7 @@
 		"scripts/lib/config.ts": "67f97dbd1d358c56e0cbb7e1f44000f746b7f270aab72eceed3bcb0976dbd0d7",
 		"scripts/lib/contracts.ts": "1cf58f10bb03b016c656b075e5342cc4ba2f96c9132525d6c79c03174b496149",
 		"scripts/lib/docs.ts": "1034520330920938c4041545e0d0f281d288102c455369fb78024991d3eddc3d",
-		"scripts/lib/generated.ts": "9be1d61914e2e30203cdb5aef3fdede2578068b192cdbec7f68ef94db87ae0dc",
+		"scripts/lib/generated.ts": "c84914623b0d56d357b9889b16baa54df2648e596f15957abc8d6d730985be28",
 		"scripts/lib/markdown.ts": "87bd17fbfab62a551204845c08abdd36153fd3319b94b1f9414d446317475c4d",
 		"scripts/lib/repository.ts": "a24e973689855698020cfc41442d0a0f7f389d65e3c1520ff65f3cdf23f691d0",
 		"scripts/lib/review.ts": "8542af7439bab5a9149ecfd1489b585a51eccb8a82ff61cd12092202f4bdd217",

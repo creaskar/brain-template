@@ -13,7 +13,7 @@ This repository is the context of {{ company_name }}: current facts and decision
 ## Writing
 
 - **One fact, one place.** Before writing, look for it; if it exists, link to it.
-- **Documents in the brain's main language**, the first of `languages` in `brain.config.yaml`; folder, file and key names in English. A second language there means a translation next to each document (`X.<language>.md`); without one, no translated copies.
+- **Documents in the brain's main language**, the first of `languages` in `brain.config.yaml`. This file, `CLAUDE.md`, and folder, file and key names stay in English. A second language there means a translation next to each document (`X.<language>.md`); without one, no translated copies.
 - **Frontmatter on every document** of the numbered folders, as `schemas/frontmatter.schema.json` says. A new document starts as `draft` and becomes `active` once its facts are verified or its decision is approved: an agent reads `draft` as not approved.
 - **`source` says who wrote a document**: `agent` when an agent wrote it and its facts were checked; `human` when a person wrote it or one of the brain's owners (`brain.config.yaml`) approved its text; `generated` when a script writes it. An agent that writes or rewrites a page sets `agent`; it never sets `human` on its own text, which only an owner's approval makes `human`.
 - **A document's visibility** is never more open than its folder's (`brain.config.yaml`).
