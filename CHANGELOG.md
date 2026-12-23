@@ -2,7 +2,7 @@
 
 Every release of the template, newest first. Versions follow [semantic versioning](https://semver.org/): a major version may break a brain, and says how to upgrade. `schema_version` changes only when the shape of `brain.config.yaml` changes, and then the release ships its migration.
 
-## 2.5.0 (unreleased)
+## 2.5.0 (2026-12-22)
 
 - **A company chooses the language of its brain**: the brain's `AGENTS.md` and README say that documents go in the first of `languages` in `brain.config.yaml`, which the scripts already read, instead of always in English. A new brain still starts in English, and `AGENTS.md`, `CLAUDE.md`, and folder, file and key names stay in it.
 - **`AGENTS.md` no longer says that `pnpm check` fails when it is edited**: it never did. A company may add its own rules there, in the folders' READMEs and in `.claude/commands/`, and an update merges both.
