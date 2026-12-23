@@ -32,7 +32,7 @@ uvx copier copy --vcs-ref HEAD . ../brain-preview
 
 - **Generic:** no company, product or client name, not even in an example.
 - **Texts in two places:** what a script also writes (`llms.txt.jinja` and the empty catalog in `.partials/folders.jinja`) has to match `template/scripts/lib/`. CI renders a brain and its `pnpm check` compares them.
-- **English** everywhere: the documents of this repository and of the brain, code comments, script output and test names. `pnpm test` checks that no document of this repository has a translated copy or a language selector.
+- **English** everywhere: the documents of this repository and the ones a brain receives, code comments, script output and test names. `pnpm test` checks that no document of this repository has a translated copy or a language selector.
 - **Tests:** new logic in `template/scripts/` comes with its test in `tests/`.
 
 ## Commits and pull requests

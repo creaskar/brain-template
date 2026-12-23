@@ -236,7 +236,7 @@ A brain can stop following the template and become entirely the company's own. I
 
 ## Language
 
-A brain is written in English: documents, folder, file and key names, with no translated copies. The scripts and the agents read every brain the same way. Translations of what a product shows, such as the names in `catalog.yaml`, stay in the data that carries them.
+Each company chooses the language of its documents: the first of `languages` in `brain.config.yaml`, English unless it changes it. Folder, file and key names stay in English, so the scripts read every brain the same way, and so do the pages the template delivers until the company rewrites them. A second language in that list means a translation next to each document (`X.<language>.md`), which `pnpm check` requires; without one there are no translated copies. Translations of what a product shows, such as the names in `catalog.yaml`, stay in the data that carries them.
 
 ## Develop the template
 
