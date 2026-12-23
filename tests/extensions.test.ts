@@ -1,0 +1,151 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+	buildExtensionFiles,
+	listExtensionChecks,
+	listExtensionFolders,
+	listTemplateGeneratedPaths,
+} from "../template/scripts/lib/extensions.ts";
+import { createBrain, removeBrain, writeFile } from "./fixtures.ts";
+
+const roots: string[] = [];
+
+function brain(): string {
+	const root = createBrain();
+	roots.push(root);
+	return root;
+}
+
+/** An extension whose `buildGeneratedFiles` resolves to `output`, written as source. */
+function writeExtension(root: string, folder: string, output: string): void {
+	writeFile(
+		root,
+		`scripts/${folder}/generated.ts`,
+		`export async function buildGeneratedFiles() {\n\treturn ${output};\n}\n`,
+	);
+}
+
+afterEach(() => {
+	for (const root of roots.splice(0)) removeBrain(root);
+});
+
+describe("listExtensionChecks", () => {
+	it("adds no check to a brain without extensions", async () => {
+		const root = brain();
+		expect(listExtensionFolders(root)).toEqual([]);
+		expect(await listExtensionChecks(root)).toEqual([]);
+	});
+
+	it("fails while a generated file is missing or old, and passes once it is written", async () => {
+		const root = brain();
+		writeExtension(
+			root,
+			"sample",
+			String.raw`{ files: [{ rel: "sample.json", content: "{}\n" }], errors: [] }`,
+		);
+		expect(await listExtensionChecks(root)).toEqual([
+			{
+				name: "generated (scripts/sample)",
+				errors: ["sample.json: out of date, run pnpm generate"],
+			},
+		]);
+		writeFile(root, "sample.json", '{ "old": true }\n');
+		expect((await listExtensionChecks(root))[0]?.errors).toEqual([
+			"sample.json: out of date, run pnpm generate",
+		]);
+		writeFile(root, "sample.json", "{}\n");
+		expect(await listExtensionChecks(root)).toEqual([
+			{ name: "generated (scripts/sample)", errors: [] },
+		]);
+	});
+
+	it("names the folder of an extension that does not export buildGeneratedFiles", async () => {
+		const root = brain();
+		writeFile(root, "scripts/sample/generated.ts", "export const other = 1;\n");
+		expect(await listExtensionChecks(root)).toEqual([
+			{
+				name: "generated (scripts/sample)",
+				errors: ["scripts/sample/generated.ts: does not export buildGeneratedFiles"],
+			},
+		]);
+	});
+
+	it("names the folder of an extension that throws, and of one that cannot be loaded", async () => {
+		const root = brain();
+		writeFile(
+			root,
+			"scripts/sample/generated.ts",
+			'export async function buildGeneratedFiles() {\n\tthrow new Error("no block");\n}\n',
+		);
+		writeFile(root, "scripts/spare/generated.ts", 'import "./missing.ts";\n');
+		const checks = await listExtensionChecks(root);
+		expect(checks.map((check) => check.name)).toEqual([
+			"generated (scripts/sample)",
+			"generated (scripts/spare)",
+		]);
+		expect(checks[0]?.errors).toEqual([
+			"scripts/sample/generated.ts: buildGeneratedFiles threw: no block",
+		]);
+		expect(checks[1]?.errors[0]).toMatch(/^scripts\/spare\/generated\.ts: cannot be loaded: /);
+	});
+
+	it("rejects an output of the wrong shape, and passes the extension's own errors on", async () => {
+		const root = brain();
+		writeExtension(root, "sample", `{ files: "sample.json" }`);
+		writeExtension(root, "spare", `{ files: [], errors: ["the block is missing"] }`);
+		const [sample, spare] = await listExtensionChecks(root);
+		expect(sample?.errors).toEqual([
+			"scripts/sample/generated.ts: buildGeneratedFiles must resolve to { files: [{ rel, content }], errors }",
+		]);
+		expect(spare?.errors).toEqual(["scripts/spare/generated.ts: the block is missing"]);
+	});
+});
+
+describe("buildExtensionFiles", () => {
+	it("never takes a file outside the brain's root", async () => {
+		const root = brain();
+		writeExtension(
+			root,
+			"sample",
+			`{ files: [{ rel: "../outside.json", content: "" }, { rel: ${JSON.stringify(join(root, "abs.json"))}, content: "" }, { rel: ".", content: "" }], errors: [] }`,
+		);
+		const { files, errors } = await buildExtensionFiles(root, []);
+		expect(files).toEqual([]);
+		expect(errors).toEqual([
+			"scripts/sample/generated.ts: ../outside.json is outside the brain",
+			`scripts/sample/generated.ts: ${join(root, "abs.json")} is outside the brain`,
+			"scripts/sample/generated.ts: . is outside the brain",
+		]);
+	});
+
+	it("never takes a file the template or another extension already generates, naming both", async () => {
+		const root = brain();
+		expect(listTemplateGeneratedPaths(root)).toContain("llms.txt");
+		writeExtension(
+			root,
+			"alpha",
+			`{ files: [{ rel: "llms.txt", content: "" }, { rel: "a/shared.json", content: "1" }], errors: [] }`,
+		);
+		writeExtension(
+			root,
+			"beta",
+			`{ files: [{ rel: "./a/../a/shared.json", content: "2" }], errors: [] }`,
+		);
+		const { files, errors } = await buildExtensionFiles(root, listTemplateGeneratedPaths(root));
+		expect(files).toEqual([{ rel: "a/shared.json", content: "1", extension: "alpha" }]);
+		expect(errors).toEqual([
+			"scripts/alpha/generated.ts: llms.txt is already generated by brain-template",
+			"scripts/beta/generated.ts: a/shared.json is already generated by scripts/alpha/generated.ts",
+		]);
+	});
+
+	it("leaves lib/ and a folder without the entry out", () => {
+		const root = brain();
+		writeFile(root, "scripts/sample/settings.ts", "export {};\n");
+		expect(readFileSync(join(root, "scripts", "lib", "extensions.ts"), "utf8")).toContain(
+			"buildGeneratedFiles",
+		);
+		expect(listExtensionFolders(root)).toEqual([]);
+	});
+});

@@ -1,0 +1,172 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { isAbsolute, join, relative, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { readCatalog } from "./catalog.ts";
+import { readBrainConfig } from "./config.ts";
+import { readBrainDocs } from "./docs.ts";
+import { listGeneratedFiles, type GeneratedFile } from "./generated.ts";
+
+/**
+ * The file by which another template applied to the brain adds what it generates: its own folder,
+ * `scripts/<name>/`, holds `generated.ts`, which exports `buildGeneratedFiles(root)`. `pnpm
+ * generate` writes those files and `pnpm check` fails while one is missing or differs, as with
+ * this template's own. A brain without such a folder runs exactly the template's own steps.
+ */
+export const EXTENSION_ENTRY = "generated.ts";
+
+/** What `buildGeneratedFiles` resolves to: the files, and what stops it from building them. */
+export interface ExtensionOutput {
+	files: GeneratedFile[];
+	errors: string[];
+}
+
+/** The files of every extension, each named by its folder, and why some could not be taken. */
+export interface ExtensionFiles {
+	files: (GeneratedFile & { extension: string })[];
+	errors: string[];
+}
+
+/** The folders under `scripts/` that hold an extension entry, sorted so the order never varies. */
+export function listExtensionFolders(root: string): string[] {
+	const scripts = join(root, "scripts");
+	if (!existsSync(scripts)) return [];
+	return readdirSync(scripts, { withFileTypes: true })
+		.filter((entry) => entry.isDirectory() && entry.name !== "lib")
+		.map((entry) => entry.name)
+		.filter((name) => existsSync(join(scripts, name, EXTENSION_ENTRY)))
+		.sort();
+}
+
+function getMessage(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
+}
+
+function isGeneratedFile(value: unknown): value is GeneratedFile {
+	if (typeof value !== "object" || value === null) return false;
+	const file = value as Record<string, unknown>;
+	return typeof file.rel === "string" && typeof file.content === "string";
+}
+
+function isExtensionOutput(value: unknown): value is ExtensionOutput {
+	if (typeof value !== "object" || value === null) return false;
+	const output = value as Record<string, unknown>;
+	return (
+		Array.isArray(output.files) &&
+		output.files.every(isGeneratedFile) &&
+		Array.isArray(output.errors) &&
+		output.errors.every((error) => typeof error === "string")
+	);
+}
+
+/** The path relative to the brain's root, with `/`, or null when it leaves the root. */
+function toBrainPath(root: string, rel: string): string | null {
+	if (isAbsolute(rel)) return null;
+	const inside = relative(root, resolve(root, rel));
+	if (inside === "" || inside.startsWith("..") || isAbsolute(inside)) return null;
+	return inside.replaceAll("\\", "/");
+}
+
+async function buildFolderOutput(root: string, folder: string): Promise<ExtensionOutput> {
+	const entry = join(root, "scripts", folder, EXTENSION_ENTRY);
+	const label = `scripts/${folder}/${EXTENSION_ENTRY}`;
+	let build: unknown;
+	try {
+		const module = (await import(pathToFileURL(entry).href)) as Record<string, unknown>;
+		build = module.buildGeneratedFiles;
+	} catch (error) {
+		return { files: [], errors: [`${label}: cannot be loaded: ${getMessage(error)}`] };
+	}
+	if (typeof build !== "function") {
+		return { files: [], errors: [`${label}: does not export buildGeneratedFiles`] };
+	}
+	let output: unknown;
+	try {
+		output = await (build as (brainRoot: string) => unknown)(root);
+	} catch (error) {
+		return { files: [], errors: [`${label}: buildGeneratedFiles threw: ${getMessage(error)}`] };
+	}
+	if (!isExtensionOutput(output)) {
+		return {
+			files: [],
+			errors: [
+				`${label}: buildGeneratedFiles must resolve to { files: [{ rel, content }], errors }`,
+			],
+		};
+	}
+	return { files: output.files, errors: output.errors.map((error) => `${label}: ${error}`) };
+}
+
+/**
+ * The files every extension of the brain at `root` generates. A file outside the root, or one that
+ * this template (`reserved`) or another extension already generates, is an error naming both, and
+ * is not written: two writers of one file would undo each other on every run.
+ */
+export async function buildExtensionFiles(
+	root: string,
+	reserved: readonly string[],
+): Promise<ExtensionFiles> {
+	const owners = new Map<string, string>(reserved.map((rel) => [rel, "brain-template"]));
+	const files: ExtensionFiles["files"] = [];
+	const errors: string[] = [];
+	for (const folder of listExtensionFolders(root)) {
+		const output = await buildFolderOutput(root, folder);
+		errors.push(...output.errors);
+		const label = `scripts/${folder}/${EXTENSION_ENTRY}`;
+		for (const file of output.files) {
+			const rel = toBrainPath(root, file.rel);
+			if (rel === null) {
+				errors.push(`${label}: ${file.rel} is outside the brain`);
+				continue;
+			}
+			const owner = owners.get(rel);
+			if (owner !== undefined) {
+				errors.push(`${label}: ${rel} is already generated by ${owner}`);
+				continue;
+			}
+			owners.set(rel, label);
+			files.push({ rel, content: file.content, extension: folder });
+		}
+	}
+	return { files, errors };
+}
+
+/**
+ * The paths this template generates, which no extension may claim. With a config or catalog that
+ * does not read there are none: `pnpm check` already fails on that, and says why.
+ */
+export function listTemplateGeneratedPaths(root: string): string[] {
+	try {
+		const config = readBrainConfig(root);
+		const docs = readBrainDocs(root, config);
+		return listGeneratedFiles(root, config, docs, readCatalog(root)).files.map((file) => file.rel);
+	} catch {
+		return [];
+	}
+}
+
+/**
+ * One check per extension of the brain at `root`, named by its folder: its errors, and each file it
+ * generates that is missing or differs. None for a brain without extensions.
+ */
+export async function listExtensionChecks(
+	root: string,
+): Promise<{ name: string; errors: string[] }[]> {
+	const { files, errors } = await buildExtensionFiles(root, listTemplateGeneratedPaths(root));
+	return listExtensionFolders(root).map((folder) => {
+		const prefix = `scripts/${folder}/`;
+		const stale = files
+			.filter((file) => file.extension === folder)
+			.filter((file) => {
+				const path = join(root, file.rel);
+				const current = existsSync(path)
+					? readFileSync(path, "utf8").replaceAll("\r\n", "\n")
+					: null;
+				return current !== file.content;
+			})
+			.map((file) => `${file.rel}: out of date, run pnpm generate`);
+		return {
+			name: `generated (${prefix.slice(0, -1)})`,
+			errors: [...errors.filter((error) => error.startsWith(prefix)), ...stale],
+		};
+	});
+}

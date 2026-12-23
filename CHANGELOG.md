@@ -2,6 +2,12 @@
 
 Every release of the template, newest first. Versions follow [semantic versioning](https://semver.org/): a major version may break a brain, and says how to upgrade. `schema_version` changes only when the shape of `brain.config.yaml` changes, and then the release ships its migration.
 
+## 2.6.0 (2026-12-23)
+
+- **Another template can have `pnpm generate` write its files and `pnpm check` compare them**: a `scripts/<key>/generated.ts` that exports `buildGeneratedFiles(root)` is an extension (`scripts/lib/extensions.ts`). `pnpm check` gives each one its own `generated (scripts/<key>)` step. The step fails while a file it generates is missing or differs, naming `pnpm generate`. It also fails when the extension cannot be loaded, does not export the function, throws, resolves to something else, or reports an error of its own: an extension is never skipped in silence. A file outside the brain, or one that this template or another extension already generates, is refused with both names.
+
+Upgrading: nothing to do; a brain without extensions runs the same steps as before.
+
 ## 2.5.0 (2026-12-22)
 
 - **A company chooses the language of its brain**: the brain's `AGENTS.md` and README say that documents go in the first of `languages` in `brain.config.yaml`, which the scripts already read, instead of always in English. A new brain still starts in English, and `AGENTS.md`, `CLAUDE.md`, and folder, file and key names stay in it.

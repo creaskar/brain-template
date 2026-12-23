@@ -225,6 +225,7 @@ Everything in a brain belongs to the company: it lives in the company's own repo
 - **A setting, not a file:** most differences between companies are answers or configuration (`brain.config.yaml`). Prefer those before forking.
 - **A block of another template:** another template can add a top-level block to `brain.config.yaml` with its schema in `extensions/<key>.schema.json`. `pnpm check` validates the block against that schema and rejects a block without one.
 - **Files of another template:** a template applied next to this one, with its own answers file, records what it delivered in `.template-files.<key>.json`. `pnpm check` compares those files as it does its own, and fails if two templates claim the same file or if another one delivers into what this template manages. Its only places there are `scripts/<key>/`, for its scripts, and `.github/workflows/<key>.yml` or `<key>-*.yml`, for its workflows.
+- **Files another template generates:** its `scripts/<key>/generated.ts` exports `buildGeneratedFiles(root)`, which resolves to `{ files: [{ rel, content }], errors }`. `pnpm generate` writes those files, and `pnpm check` adds a `generated (scripts/<key>)` step that fails while one is missing or differs, or when the extension cannot be loaded, does not export the function, throws, or reports an error. A file outside the brain, or one that this template or another extension already generates, is refused, naming both. A brain without such a file runs the same steps as before.
 
 ### Leaving the template
 

@@ -1,10 +1,12 @@
 // Checks the whole brain: configuration, frontmatter, languages, links, catalog, that what is
 // generated is up to date, the contracts with other repositories, and that the template's files
-// are the ones its version delivered. It
+// are the ones its version delivered; then what each extension generates (`lib/extensions.ts`). It
 // exits with 1 if something fails, so CI stops.
 import { runChecks } from "./lib/checks.ts";
+import { listExtensionChecks } from "./lib/extensions.ts";
 
-const results = runChecks(process.cwd());
+const root = process.cwd();
+const results = [...runChecks(root), ...(await listExtensionChecks(root))];
 for (const { name, errors } of results) {
 	if (errors.length === 0) {
 		console.log(`  ok    ${name}`);
