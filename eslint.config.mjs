@@ -169,6 +169,11 @@ export default defineConfig(
 	// its rules, and they apply to the plain JavaScript too.
 	tseslint.configs.base,
 
+	// The root of each file's tsconfig is this config's own folder. Without it typescript-eslint infers
+	// one from the configs loaded, and fails in a repository with a second one in a subfolder: ESLint
+	// loads the config nearest to each file.
+	{ languageOptions: { parserOptions: { tsconfigRootDir: import.meta.dirname } } },
+
 	// SonarJS, its whole recommended profile: the same one SonarLint runs in the editor.
 	sonarjs.configs.recommended,
 
@@ -187,9 +192,7 @@ export default defineConfig(
 	{
 		files: ["**/*.ts"],
 		extends: [tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked],
-		languageOptions: {
-			parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
-		},
+		languageOptions: { parserOptions: { projectService: true } },
 		rules: {
 			// Interpolating a number or a boolean is safe; objects, nullish and `any` are still caught.
 			"@typescript-eslint/restrict-template-expressions": [
