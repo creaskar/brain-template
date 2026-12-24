@@ -255,7 +255,7 @@ A name like `{% if has_clients %}60-clients{% endif %}` in `template/` is not br
 
 ## Conventions
 
-- **Generic:** nothing here names a company or a product; that belongs in each brain. `pnpm test` fails on any term of the list in `scripts/lib/open-core.ts`: the publisher's own products, repositories, issues and its way of running engineering.
+- **Generic:** nothing here names a company or a product; that belongs in each brain. `pnpm test` fails on any term of the list in `scripts/lib/open-core.ts`, in the text or the name of any file: the publisher's own products, repositories, issues and its way of running engineering. The failure gives the file, the line and the word.
 - **One source:** a text that a script also writes (the index, the empty catalog) is compared in CI against the script.
 - **Semantic versions:** a release is a git tag; only a major version breaks existing brains, and it raises `schema_version` and ships its migration ([Versions](#versions)).
 

@@ -60,16 +60,35 @@ export const OPEN_CORE_EXCEPTIONS: Readonly<
 	},
 };
 
-/** Each forbidden term found in `text`, as `<file>:<line>: <what>`, outside the file's exceptions. */
+/**
+ * Each forbidden term found in `text`, as `<file>:<line>: «<word>» <what>`, outside the file's
+ * exceptions.
+ */
 export function listForbiddenTerms(file: string, text: string): string[] {
 	const allowed = OPEN_CORE_EXCEPTIONS[file]?.parts ?? [];
 	const lines = text.split("\n");
 	return FORBIDDEN_TERMS.filter((term) => !allowed.includes(term.part)).flatMap((term) =>
-		lines.flatMap((line, index) =>
+		lines.flatMap((line, index) => {
 			// `^office:` is a line-anchored pattern: tested line by line, it still means a YAML key.
-			term.pattern.test(line) ? [`${file}:${index + 1}: ${term.what} (${term.part})`] : [],
-		),
+			const word = term.pattern.exec(line)?.[0];
+			return word === undefined
+				? []
+				: [`${file}:${index + 1}: «${word}» ${term.what} (${term.part})`];
+		}),
 	);
+}
+
+/**
+ * Each forbidden term in the file's own path, as `<file> (its name): «<word>» <what>`. A name
+ * writes its spaces as `-` or `_`, so they are read as spaces: `creaskar-core.md` names a product.
+ */
+export function listForbiddenTermsInPath(file: string): string[] {
+	const allowed = OPEN_CORE_EXCEPTIONS[file]?.parts ?? [];
+	const name = file.replaceAll(/[-_]/g, " ");
+	return FORBIDDEN_TERMS.filter((term) => !allowed.includes(term.part)).flatMap((term) => {
+		const word = term.pattern.exec(name)?.[0];
+		return word === undefined ? [] : [`${file} (its name): «${word}» ${term.what} (${term.part})`];
+	});
 }
 
 /** Every forbidden term in the files git tracks under `root`. */
@@ -77,7 +96,8 @@ export function listOpenCoreViolations(root: string): string[] {
 	const files = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" })
 		.split("\0")
 		.filter((file) => file !== "");
-	return files.flatMap((file) =>
-		listForbiddenTerms(file, readFileSync(join(root, file), "utf8").replaceAll("\r\n", "\n")),
-	);
+	return files.flatMap((file) => [
+		...listForbiddenTermsInPath(file),
+		...listForbiddenTerms(file, readFileSync(join(root, file), "utf8").replaceAll("\r\n", "\n")),
+	]);
 }

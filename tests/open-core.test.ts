@@ -2,6 +2,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
 	listForbiddenTerms,
+	listForbiddenTermsInPath,
 	listOpenCoreViolations,
 	OPEN_CORE_EXCEPTIONS,
 } from "../scripts/lib/open-core.ts";
@@ -44,10 +45,23 @@ describe("listForbiddenTerms", () => {
 		expect(listForbiddenTerms("README.md", text)).toEqual([]);
 	});
 
-	it("says the file and the line", () => {
+	it("allows the template's own address and not the rest of its line", () => {
+		expect(
+			listForbiddenTerms("README.md", "Built on Creaskar Core, see creaskar/brain-template"),
+		).toEqual(["README.md:1: «Creaskar Core» a product of the publisher (business)"]);
+	});
+
+	it("says the file, the line and the word", () => {
 		expect(listForbiddenTerms("docs.md", "one\nCore #12")).toEqual([
-			"docs.md:2: an issue of the publisher (business)",
+			"docs.md:2: «Core #12» an issue of the publisher (business)",
 		]);
+	});
+
+	it("finds a term in a file's name, with its dashes read as spaces", () => {
+		expect(listForbiddenTermsInPath("template/creaskar-core-notes.md")).toEqual([
+			"template/creaskar-core-notes.md (its name): «creaskar core» a product of the publisher (business)",
+		]);
+		expect(listForbiddenTermsInPath("template/README.md.jinja")).toEqual([]);
 	});
 
 	it("lets an exception name only its own part", () => {
