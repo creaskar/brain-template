@@ -95,9 +95,17 @@ function compareRank(order: readonly string[], a: string, b: string): number | n
 	return left === -1 || right === -1 ? null : left - right;
 }
 
-function ghApi(method: string, path: string, fields: Record<string, string> = {}): PlanCommand {
+function ghApi(
+	method: string,
+	path: string,
+	fields: Record<string, string | boolean> = {},
+): PlanCommand {
 	const args = ["api", "-X", method, path];
-	for (const [key, value] of Object.entries(fields)) args.push("-f", `${key}=${value}`);
+	for (const [key, value] of Object.entries(fields)) {
+		// `-f` always sends a string, which GitHub refuses for a boolean; `-F` sends the JSON type
+		// (https://cli.github.com/manual/gh_api).
+		args.push(typeof value === "boolean" ? "-F" : "-f", `${key}=${String(value)}`);
+	}
 	return { file: "gh", args };
 }
 
@@ -154,7 +162,7 @@ function listSettingsItems(
 	} else {
 		items.push(
 			buildItem("settings", "members_can_create_repositories", false, [
-				ghApi("PATCH", `orgs/${organization}`, { members_can_create_repositories: "true" }),
+				ghApi("PATCH", `orgs/${organization}`, { members_can_create_repositories: true }),
 			]),
 		);
 	}
@@ -205,7 +213,10 @@ function listTeamMemberItems(
 			items.push(buildItem("team-member", `${slug}/${login}`, true, []));
 			continue;
 		}
-		const invitation = published.invitations.find((invite) => invite.login === login);
+		// GitHub keeps listing an old failed invitation of someone who joined later.
+		const invitation = published.members.includes(login)
+			? undefined
+			: published.invitations.find((invite) => invite.login === login);
 		if (invitation?.failed) {
 			// An invitation GitHub already sent is not sent again on its own: the person may have let
 			// it lapse on purpose.
@@ -363,6 +374,43 @@ function listOutsideItems(
 	return items;
 }
 
+/** Members in no team of the file, and pending invitations to an access the file does not give. */
+function listUndeclaredPeopleItems(
+	wanted: OrganizationAccess,
+	published: PublishedOrganization,
+): AccessPlanItem[] {
+	const declared = new Set([
+		...wanted.owners,
+		...Object.values(wanted.teams).flatMap((team) => team.members),
+	]);
+	const items = published.members
+		// An owner the file lacks already has its own `extra`.
+		.filter((login) => !declared.has(login) && !published.owners.includes(login))
+		.map((login) => buildExtra(`member ${login}`, "a member on GitHub, not in the file"));
+	for (const { login, teams, failed } of published.invitations) {
+		if (failed) continue;
+		if (!declared.has(login)) {
+			items.push(buildExtra(`invitation ${login}`, "invited on GitHub, not in the file"));
+			continue;
+		}
+		for (const slug of teams.filter((team) => !wanted.teams[team]?.members.includes(login))) {
+			items.push(
+				buildExtra(`invitation ${slug}/${login}`, "invited to the team on GitHub, not in the file"),
+			);
+		}
+	}
+	for (const { login, repository, expired } of published.repository_invitations) {
+		if (expired || wanted.outside_collaborators[login]?.[repository] !== undefined) continue;
+		items.push(
+			buildExtra(
+				`invitation ${login}/${repository}`,
+				"invited to the repository on GitHub, not in the file",
+			),
+		);
+	}
+	return items;
+}
+
 /** Every setting of `access.yaml`, in the order `--apply` takes them, with what is missing. */
 export function buildAccessPlan(
 	organization: string,
@@ -376,6 +424,7 @@ export function buildAccessPlan(
 			...listOwnerItems(wanted, published),
 			...listTeamItems(organization, wanted, published),
 			...listOutsideItems(organization, wanted, published),
+			...listUndeclaredPeopleItems(wanted, published),
 		],
 	};
 }

@@ -110,6 +110,7 @@ describe("buildAccessPlan", () => {
 			"settings.members_can_create_repositories",
 			"team legacy",
 			"outside-collaborator guest",
+			"member old-member",
 		]);
 		expect(extras.every((item) => item.commands.length === 0 && !item.present)).toBe(true);
 		expect(extras[0]?.note).toContain("takes access from 1 member(s)");
@@ -147,6 +148,7 @@ describe("buildAccessPlan", () => {
 	it("counts a pending invitation as done and does not send a failed one again", () => {
 		const published = buildMatching();
 		published.teams.contributors = { members: [], repositories: { core: "write" } };
+		published.members = ["director"];
 		published.invitations = [{ login: "dev", teams: ["contributors"], failed: false }];
 		expect(
 			findItem(buildAccessPlan("example", wanted, published).items, "contributors/dev"),
@@ -165,7 +167,53 @@ describe("buildAccessPlan", () => {
 		expect(failed.note).toContain("Invitation expired");
 	});
 
-	it("does the same with a collaborator's invitation to a repository", () => {
+	it("adds a member to a team even when an old invitation of theirs failed", () => {
+		const published = buildMatching();
+		published.teams.contributors = { members: [], repositories: { core: "write" } };
+		published.invitations = [{ login: "dev", teams: [], failed: true }];
+		const item = findItem(buildAccessPlan("example", wanted, published).items, "contributors/dev");
+		expect(item.kind).toBe("team-member");
+		expect(item.commands).toHaveLength(1);
+	});
+
+	it("names a pending invitation the file does not declare as an extra", () => {
+		const published = buildMatching();
+		published.invitations = [
+			{ login: "stranger", teams: [], failed: false },
+			{ login: "dev", teams: ["owners"], failed: false },
+		];
+		published.repository_invitations = [
+			{ login: "stranger", repository: "brain", expired: false },
+			{ login: "helper", repository: "core", expired: false },
+		];
+		const extras = buildAccessPlan("example", wanted, published).items.filter(
+			(item) => item.kind === "extra",
+		);
+		expect(extras.map((item) => item.name)).toEqual([
+			"invitation stranger",
+			"invitation owners/dev",
+			"invitation stranger/brain",
+		]);
+		expect(extras.every((item) => item.commands.length === 0)).toBe(true);
+	});
+
+	it("sends a boolean setting as a JSON boolean", () => {
+		const published = buildMatching();
+		const open = {
+			...wanted,
+			settings: { ...wanted.settings, members_can_create_repositories: true },
+		};
+		const item = findItem(
+			buildAccessPlan("example", open, published).items,
+			"members_can_create_repositories",
+		);
+		expect(item.commands[0]?.args.slice(-2)).toEqual([
+			"-F",
+			"members_can_create_repositories=true",
+		]);
+	});
+
+	it("counts a collaborator's pending invitation and does not send an expired one again", () => {
 		const published = buildMatching();
 		published.outside_collaborators = {};
 		published.repository_invitations = [{ login: "helper", repository: "core", expired: true }];
@@ -219,7 +267,7 @@ const SAVED: Record<string, string> = {
 		members_can_create_repositories: false,
 	}),
 	"orgs/example/members?role=admin&per_page=100": "director\n",
-	"orgs/example/members?per_page=100": "director\ndev\n",
+	"orgs/example/members?per_page=100": "director\n",
 	"orgs/example/teams?per_page=100": "owners\n",
 	"orgs/example/teams/owners/members?per_page=100": "director\n",
 	"orgs/example/teams/owners/repos?per_page=100": "brain maintain\ncore maintain\n",
@@ -249,7 +297,7 @@ describe("readPublishedAccess", () => {
 		expect(published.invitations).toEqual([
 			{ login: "dev", teams: ["contributors"], failed: false },
 		]);
-		expect(published.members).toEqual(["director", "dev"]);
+		expect(published.members).toEqual(["director"]);
 	});
 
 	it("gives `--check` the same differences as before from what it reads", () => {
