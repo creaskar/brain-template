@@ -7,6 +7,11 @@ import { ACCESS_FILE, type OrganizationAccess, type RepositoryRoles } from "./ac
 /** An invitation to the organization: pending, or one GitHub marks as failed (it expired). */
 export interface OrganizationInvitation {
 	login: string;
+	/**
+	 * `direct_member`, `admin` (an owner), `billing_manager` or `hiring_manager`
+	 * (https://docs.github.com/en/rest/orgs/members#list-pending-organization-invitations).
+	 */
+	role: string;
 	/** The teams it joins once accepted. */
 	teams: string[];
 	failed: boolean;
@@ -17,6 +22,8 @@ export interface OrganizationInvitation {
 export interface RepositoryInvitation {
 	login: string;
 	repository: string;
+	/** The role it gives once accepted, named as `role_name` does. */
+	role: string;
 	expired: boolean;
 }
 
@@ -74,6 +81,9 @@ const TWO_FACTOR_DOCS =
 // with `role: admin`, but giving the highest level of the organization is not a script's call.
 const OWNER_DOCS =
 	"https://docs.github.com/en/organizations/managing-peoples-access-to-your-organization-with-roles/maintaining-ownership-continuity-for-your-organization";
+
+const MEMBER_INVITATION = "direct_member";
+const OWNER_INVITATION = "admin";
 
 const REPOSITORY_ROLES = ["read", "triage", "write", "maintain", "admin"] as const;
 const BASE_PERMISSIONS = ["none", "read", "write", "admin"] as const;
@@ -182,7 +192,7 @@ function listSettingsItems(
 			[],
 			{
 				manual: {
-					reason: `set it to ${String(twoFactor)} in the organization's Settings > Authentication security; requiring it removes the ${String(outside)} outside collaborator(s) without 2FA`,
+					reason: `set it to ${String(twoFactor)} in the organization's Settings > Authentication security; requiring it removes any of the ${String(outside)} outside collaborator(s) who do not use it, and a member without it has no access until they turn it on`,
 					docs: TWO_FACTOR_DOCS,
 				},
 			},
@@ -195,21 +205,56 @@ function listOwnerItems(
 	wanted: OrganizationAccess,
 	published: PublishedOrganization,
 ): AccessPlanItem[] {
-	const items = wanted.owners.map((login) =>
-		buildItem("owner", login, published.owners.includes(login), [], {
+	const items = wanted.owners.map((login) => {
+		const invited = published.invitations.some(
+			(invite) => invite.login === login && !invite.failed && invite.role === OWNER_INVITATION,
+		);
+		if (invited && !published.owners.includes(login)) {
+			return buildItem("owner", login, true, [], { note: "invited, not accepted yet" });
+		}
+		return buildItem("owner", login, published.owners.includes(login), [], {
 			manual: { reason: `an owner of the organization makes ${login} an owner`, docs: OWNER_DOCS },
-		}),
-	);
+		});
+	});
 	for (const login of published.owners.filter((owner) => !wanted.owners.includes(owner))) {
 		items.push(buildExtra(`owner ${login}`, "an owner on GitHub, not in the file"));
 	}
 	return items;
 }
 
+/**
+ * A team member GitHub only has invited, or `null` when a command still has to add them. An
+ * invitation GitHub already sent is not sent again on its own: the person may have let it lapse on
+ * purpose.
+ */
+function buildInvitedMemberItem(
+	slug: string,
+	invitation: OrganizationInvitation,
+	isOwner: boolean,
+): AccessPlanItem | null {
+	const name = `${slug}/${invitation.login}`;
+	if (invitation.failed) {
+		return buildItem("invitation", name, false, [], {
+			note: `the invitation failed (${invitation.failed_reason ?? "expired"}): send it again by hand`,
+		});
+	}
+	if (![MEMBER_INVITATION, OWNER_INVITATION].includes(invitation.role)) {
+		return buildItem("invitation", name, false, [], {
+			note: `invited as ${invitation.role}, not as a member: a person changes the invitation`,
+		});
+	}
+	if (!invitation.teams.includes(slug)) return null;
+	if (invitation.role === OWNER_INVITATION && !isOwner) {
+		return buildExtra(`invitation ${name}`, "invited as an owner on GitHub, a member in the file");
+	}
+	return buildItem("invitation", name, true, [], { note: "invited, not accepted yet" });
+}
+
 function listTeamMemberItems(
 	organization: string,
 	slug: string,
 	members: string[],
+	owners: string[],
 	published: PublishedOrganization,
 ): AccessPlanItem[] {
 	const current = published.teams[slug]?.members ?? [];
@@ -223,29 +268,15 @@ function listTeamMemberItems(
 		const invitation = published.members.includes(login)
 			? undefined
 			: published.invitations.find((invite) => invite.login === login);
-		if (invitation?.failed) {
-			// An invitation GitHub already sent is not sent again on its own: the person may have let
-			// it lapse on purpose.
-			items.push(
-				buildItem("invitation", `${slug}/${login}`, false, [], {
-					note: `the invitation failed (${invitation.failed_reason ?? "expired"}): send it again by hand`,
-				}),
-			);
-		} else if (invitation?.teams.includes(slug)) {
-			items.push(
-				buildItem("invitation", `${slug}/${login}`, true, [], {
-					note: "invited, not accepted yet",
-				}),
-			);
-		} else {
-			items.push(
+		const invited = invitation && buildInvitedMemberItem(slug, invitation, owners.includes(login));
+		items.push(
+			invited ??
 				buildItem("team-member", `${slug}/${login}`, false, [
 					ghApi("PUT", `orgs/${organization}/teams/${slug}/memberships/${login}`, {
 						role: "member",
 					}),
 				]),
-			);
-		}
+		);
 	}
 	for (const login of current.filter((member) => !members.includes(member))) {
 		items.push(buildExtra(`team-member ${slug}/${login}`, "a member on GitHub, not in the file"));
@@ -257,16 +288,29 @@ function listTeamMemberItems(
 function buildMissingRoleItem(
 	kind: "team-repository" | "outside-collaborator",
 	name: string,
+	role: string,
 	invitation: RepositoryInvitation | undefined,
 	command: PlanCommand,
 ): AccessPlanItem {
-	if (invitation?.expired) {
+	if (!invitation) return buildItem(kind, name, false, [command]);
+	if (invitation.expired) {
 		return buildItem(kind, name, false, [], {
 			note: "the invitation expired: send it again by hand",
 		});
 	}
-	if (invitation) return buildItem(kind, name, true, [], { note: "invited, not accepted yet" });
-	return buildItem(kind, name, false, [command]);
+	const rank = compareRank(REPOSITORY_ROLES, invitation.role, role);
+	if (rank === null || rank > 0) {
+		return buildExtra(
+			`invitation ${name}`,
+			`invited as ${invitation.role} on GitHub, ${role} in the file`,
+		);
+	}
+	if (rank < 0) {
+		return buildItem(kind, name, false, [], {
+			note: `invited as ${invitation.role}, ${role} in the file: a person changes the invitation`,
+		});
+	}
+	return buildItem(kind, name, true, [], { note: "invited, not accepted yet" });
 }
 
 /** One item per role in `wanted`, and an `extra` for each role GitHub has above it or without it. */
@@ -277,7 +321,7 @@ function listRoleItems(
 	current: RepositoryRoles,
 	published: PublishedOrganization,
 	buildCommand: (repository: string, role: string) => PlanCommand,
-	isInvited: (repository: string) => RepositoryInvitation | undefined = () => undefined,
+	findInvitation: (repository: string) => RepositoryInvitation | undefined = () => undefined,
 ): AccessPlanItem[] {
 	const items: AccessPlanItem[] = [];
 	for (const [repository, role] of Object.entries(wanted)) {
@@ -293,7 +337,13 @@ function listRoleItems(
 			items.push(buildItem(kind, name, false, [], { note: `${repository} does not exist yet` }));
 		} else {
 			items.push(
-				buildMissingRoleItem(kind, name, isInvited(repository), buildCommand(repository, role)),
+				buildMissingRoleItem(
+					kind,
+					name,
+					role,
+					findInvitation(repository),
+					buildCommand(repository, role),
+				),
 			);
 		}
 	}
@@ -324,7 +374,7 @@ function listTeamItems(
 				// https://docs.github.com/en/rest/teams/teams#create-a-team
 				exists ? {} : { note: "GitHub makes whoever creates it a maintainer of the team" },
 			),
-			...listTeamMemberItems(organization, slug, team.members, published),
+			...listTeamMemberItems(organization, slug, team.members, wanted.owners, published),
 			...listRoleItems(
 				"team-repository",
 				slug,
@@ -393,11 +443,20 @@ function listUndeclaredPeopleItems(
 		// An owner the file lacks already has its own `extra`.
 		.filter((login) => !declared.has(login) && !published.owners.includes(login))
 		.map((login) => buildExtra(`member ${login}`, "a member on GitHub, not in the file"));
-	for (const { login, teams, failed } of published.invitations) {
+	for (const { login, role, teams, failed } of published.invitations) {
 		if (failed) continue;
 		if (!declared.has(login)) {
-			items.push(buildExtra(`invitation ${login}`, "invited on GitHub, not in the file"));
+			items.push(
+				buildExtra(`invitation ${login}`, `invited as ${role} on GitHub, not in the file`),
+			);
 			continue;
+		}
+		// Invited to one of the file's teams, the team's own item already names the level.
+		const isNamedByTeam = teams.some((team) => wanted.teams[team]?.members.includes(login));
+		if (role === OWNER_INVITATION && !wanted.owners.includes(login) && !isNamedByTeam) {
+			items.push(
+				buildExtra(`invitation ${login}`, "invited as an owner on GitHub, a member in the file"),
+			);
 		}
 		for (const slug of teams.filter((team) => !wanted.teams[team]?.members.includes(login))) {
 			items.push(

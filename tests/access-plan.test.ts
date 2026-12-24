@@ -152,7 +152,9 @@ describe("buildAccessPlan", () => {
 		const published = buildMatching();
 		published.teams.contributors = { members: [], repositories: { core: "write" } };
 		published.members = ["director"];
-		published.invitations = [{ login: "dev", teams: ["contributors"], failed: false }];
+		published.invitations = [
+			{ login: "dev", role: "direct_member", teams: ["contributors"], failed: false },
+		];
 		expect(
 			findItem(buildAccessPlan("example", wanted, published).items, "contributors/dev"),
 		).toMatchObject({
@@ -160,7 +162,13 @@ describe("buildAccessPlan", () => {
 			present: true,
 		});
 		published.invitations = [
-			{ login: "dev", teams: [], failed: true, failed_reason: "Invitation expired" },
+			{
+				login: "dev",
+				role: "direct_member",
+				teams: [],
+				failed: true,
+				failed_reason: "Invitation expired",
+			},
 		];
 		const failed = findItem(
 			buildAccessPlan("example", wanted, published).items,
@@ -173,21 +181,81 @@ describe("buildAccessPlan", () => {
 	it("adds a member to a team even when an old invitation of theirs failed", () => {
 		const published = buildMatching();
 		published.teams.contributors = { members: [], repositories: { core: "write" } };
-		published.invitations = [{ login: "dev", teams: [], failed: true }];
+		published.invitations = [{ login: "dev", role: "direct_member", teams: [], failed: true }];
 		const item = findItem(buildAccessPlan("example", wanted, published).items, "contributors/dev");
 		expect(item.kind).toBe("team-member");
 		expect(item.commands).toHaveLength(1);
 	});
 
+	it("takes an invitation as an owner as an extra unless the file makes them one", () => {
+		const published = buildMatching();
+		published.teams.contributors = { members: [], repositories: { core: "write" } };
+		published.members = ["director"];
+		for (const teams of [["contributors"], []]) {
+			published.invitations = [{ login: "dev", role: "admin", teams, failed: false }];
+			const { items } = buildAccessPlan("example", wanted, published);
+			const extras = items.filter((item) => item.kind === "extra");
+			expect(extras).toHaveLength(1);
+			expect(extras[0]).toMatchObject({ commands: [], present: false });
+			expect(extras[0]?.note).toContain("invited as an owner on GitHub");
+		}
+		const owners = { ...wanted, owners: ["director", "dev"] };
+		published.invitations = [
+			{ login: "dev", role: "admin", teams: ["contributors"], failed: false },
+		];
+		const { items } = buildAccessPlan("example", owners, published);
+		expect(findItem(items, "dev")).toMatchObject({ kind: "owner", present: true });
+		expect(findItem(items, "contributors/dev").present).toBe(true);
+	});
+
+	it("names an invitation that does not make them a member, without sending another", () => {
+		const published = buildMatching();
+		published.teams.contributors = { members: [], repositories: { core: "write" } };
+		published.members = ["director"];
+		published.invitations = [
+			{ login: "dev", role: "billing_manager", teams: ["contributors"], failed: false },
+		];
+		const item = findItem(buildAccessPlan("example", wanted, published).items, "contributors/dev");
+		expect(item).toMatchObject({ kind: "invitation", present: false, commands: [] });
+		expect(item.note).toContain("billing_manager");
+	});
+
+	it("compares the role of a collaborator's invitation with the file's", () => {
+		const published = buildMatching();
+		published.outside_collaborators = {};
+		const invite = (role: string) => {
+			published.repository_invitations = [
+				{ login: "helper", repository: "core", role, expired: false },
+			];
+			return buildAccessPlan("example", wanted, published).items;
+		};
+		for (const role of ["admin", "moderate"]) {
+			expect(findItem(invite(role), "invitation helper/core")).toMatchObject({
+				kind: "extra",
+				commands: [],
+			});
+		}
+		const lower = findItem(invite("read"), "helper/core");
+		expect(lower).toMatchObject({ present: false, commands: [] });
+		expect(lower.note).toContain("invited as read, write in the file");
+	});
+
+	it("does not say every outside collaborator loses access with the 2FA requirement", () => {
+		const { items } = buildAccessPlan("example", wanted, buildMatching());
+		expect(findItem(items, "two_factor_required").manual?.reason).toContain(
+			"any of the 1 outside collaborator(s) who do not use it",
+		);
+	});
+
 	it("names a pending invitation the file does not declare as an extra", () => {
 		const published = buildMatching();
 		published.invitations = [
-			{ login: "stranger", teams: [], failed: false },
-			{ login: "dev", teams: ["owners"], failed: false },
+			{ login: "stranger", role: "direct_member", teams: [], failed: false },
+			{ login: "dev", role: "direct_member", teams: ["owners"], failed: false },
 		];
 		published.repository_invitations = [
-			{ login: "stranger", repository: "brain", expired: false },
-			{ login: "helper", repository: "core", expired: false },
+			{ login: "stranger", repository: "brain", role: "read", expired: false },
+			{ login: "helper", repository: "core", role: "write", expired: false },
 		];
 		const extras = buildAccessPlan("example", wanted, published).items.filter(
 			(item) => item.kind === "extra",
@@ -219,14 +287,18 @@ describe("buildAccessPlan", () => {
 	it("counts a collaborator's pending invitation and does not send an expired one again", () => {
 		const published = buildMatching();
 		published.outside_collaborators = {};
-		published.repository_invitations = [{ login: "helper", repository: "core", expired: true }];
+		published.repository_invitations = [
+			{ login: "helper", repository: "core", role: "write", expired: true },
+		];
 		expect(
 			findItem(buildAccessPlan("example", wanted, published).items, "helper/core"),
 		).toMatchObject({
 			present: false,
 			commands: [],
 		});
-		published.repository_invitations = [{ login: "helper", repository: "core", expired: false }];
+		published.repository_invitations = [
+			{ login: "helper", repository: "core", role: "write", expired: false },
+		];
 		expect(
 			findItem(buildAccessPlan("example", wanted, published).items, "helper/core").present,
 		).toBe(true);
@@ -279,18 +351,20 @@ const SAVED: Record<string, string> = {
 	"repos/example/brain/collaborators?affiliation=outside&per_page=100": "",
 	"repos/example/core/collaborators?affiliation=outside&per_page=100": "helper write\n",
 	"repos/example/brain/invitations?per_page=100": "",
-	"repos/example/core/invitations?per_page=100": "",
-	"orgs/example/invitations?per_page=100": "7 dev\n",
+	"repos/example/core/invitations?per_page=100": "guest true read\n",
+	"orgs/example/invitations?per_page=100": "7 dev direct_member\n",
 	"orgs/example/invitations/7/teams?per_page=100": "contributors\n",
-	"orgs/example/failed_invitations?per_page=100": "",
+	"orgs/example/failed_invitations?per_page=100": "late direct_member Invitation expired\n",
 };
 
-const savedGh: GhRunner = (args) => {
+function readSaved(answers: Record<string, string>, args: string[]): string {
 	const path = args.find((arg) => arg.startsWith("orgs/") || arg.startsWith("repos/"));
-	const answer = path === undefined ? undefined : SAVED[path];
+	const answer = path === undefined ? undefined : answers[path];
 	if (answer === undefined) throw new Error(`no saved answer for gh ${args.join(" ")}`);
 	return answer;
-};
+}
+
+const savedGh: GhRunner = (args) => readSaved(SAVED, args);
 
 describe("readPublishedAccess", () => {
 	it("reads the organization from saved GitHub answers, invitations included", () => {
@@ -298,7 +372,17 @@ describe("readPublishedAccess", () => {
 		expect(published.teams.owners?.repositories).toEqual({ brain: "maintain", core: "maintain" });
 		expect(published.outside_collaborators).toEqual({ helper: { core: "write" } });
 		expect(published.invitations).toEqual([
-			{ login: "dev", teams: ["contributors"], failed: false },
+			{ login: "dev", role: "direct_member", teams: ["contributors"], failed: false },
+			{
+				login: "late",
+				role: "direct_member",
+				teams: [],
+				failed: true,
+				failed_reason: "Invitation expired",
+			},
+		]);
+		expect(published.repository_invitations).toEqual([
+			{ login: "guest", repository: "core", role: "read", expired: true },
 		]);
 		expect(published.members).toEqual(["director"]);
 	});

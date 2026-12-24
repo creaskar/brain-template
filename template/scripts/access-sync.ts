@@ -12,11 +12,9 @@
 import { execFileSync } from "node:child_process";
 import { createInterface } from "node:readline/promises";
 import { ACCESS_FILE, listAccessDrift, readAccessFile } from "./lib/access.ts";
+import { applyAccessPlan } from "./lib/access-apply.ts";
 import { type GhRunner, readPublishedAccess } from "./lib/access-github.ts";
-import { type AccessPlan, buildAccessPlan, listMissingItems } from "./lib/access-plan.ts";
-
-const runGh: GhRunner = (args) =>
-	execFileSync("gh", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+import { buildAccessPlan } from "./lib/access-plan.ts";
 
 function exitGhFailure(args: string[], error: unknown): never {
 	const detail = (error as { stderr?: string }).stderr?.trim() || (error as Error).message;
@@ -25,62 +23,20 @@ function exitGhFailure(args: string[], error: unknown): never {
 	process.exit(1);
 }
 
-const guardedGh: GhRunner = (args) => {
+const runGh: GhRunner = (args) => {
 	try {
-		return runGh(args);
+		return execFileSync("gh", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 	} catch (error) {
 		return exitGhFailure(args, error);
 	}
 };
 
-function printPlan(plan: AccessPlan): void {
-	for (const item of plan.items) {
-		if (item.present) continue;
-		const detail = item.manual ? `${item.manual.reason} (${item.manual.docs})` : (item.note ?? "");
-		const mark = item.kind === "extra" ? "extra" : "missing";
-		const suffix = detail ? ": " + detail : "";
-		console.log(`  ${mark}  ${item.kind} ${item.name}${suffix}`);
-	}
-}
-
-async function confirmOrganization(organization: string): Promise<boolean> {
-	if (!process.stdin.isTTY) {
-		console.error("`--apply` asks for the organization's name in a terminal, and there is none.");
-		return false;
-	}
+async function askOrganization(organization: string): Promise<string | null> {
+	if (!process.stdin.isTTY) return null;
 	const reader = createInterface({ input: process.stdin, output: process.stdout });
 	const answer = await reader.question(`Type ${organization} to add what is missing: `);
 	reader.close();
-	return answer.trim() === organization;
-}
-
-async function runApply(organization: string, plan: AccessPlan): Promise<void> {
-	printPlan(plan);
-	const runnable = plan.items.filter((item) => item.commands.length > 0);
-	if (runnable.length === 0) {
-		console.log("Nothing to add.");
-	} else if (await confirmOrganization(organization)) {
-		for (const item of runnable) {
-			for (const command of item.commands) guardedGh(command.args);
-			console.log(`  added  ${item.kind} ${item.name}`);
-		}
-	} else {
-		console.error("Nothing changed.");
-		process.exit(1);
-	}
-	const wanted = readAccessFile(process.cwd());
-	const after = buildAccessPlan(organization, wanted, readPublishedAccess(guardedGh, organization));
-	const missing = listMissingItems(after);
-	const extras = after.items.filter((item) => item.kind === "extra").length;
-	if (extras > 0) {
-		console.log(`${String(extras)} access(es) on GitHub that the file lacks: a person decides.`);
-	}
-	if (missing.length > 0) {
-		printPlan({ ...after, items: missing });
-		console.error(`${String(missing.length)} item(s) still to do.`);
-		process.exit(1);
-	}
-	console.log(`The organization ${organization} has everything ${ACCESS_FILE} declares.`);
+	return answer;
 }
 
 const mode = ["--check", "--plan", "--apply"].find((flag) => process.argv.includes(flag));
@@ -91,11 +47,11 @@ if (mode === undefined) {
 }
 
 const wanted = readAccessFile(process.cwd());
-const published = readPublishedAccess(guardedGh, wanted.organization);
+const { organization } = wanted;
 if (mode === "--check") {
-	const drift = listAccessDrift(wanted, published);
+	const drift = listAccessDrift(wanted, readPublishedAccess(runGh, organization));
 	if (drift.length === 0) {
-		console.log(`The organization ${wanted.organization} on GitHub matches ${ACCESS_FILE}.`);
+		console.log(`The organization ${organization} on GitHub matches ${ACCESS_FILE}.`);
 	} else {
 		for (const line of drift) console.error(`  ${line}`);
 		console.error(
@@ -103,8 +59,18 @@ if (mode === "--check") {
 		);
 		process.exit(1);
 	}
+} else if (mode === "--plan") {
+	const plan = buildAccessPlan(organization, wanted, readPublishedAccess(runGh, organization));
+	console.log(JSON.stringify(plan, null, 2));
 } else {
-	const plan = buildAccessPlan(wanted.organization, wanted, published);
-	if (mode === "--plan") console.log(JSON.stringify(plan, null, 2));
-	else await runApply(wanted.organization, plan);
+	const complete = await applyAccessPlan(organization, wanted, runGh, {
+		askOrganization,
+		print: (line) => {
+			console.log(line);
+		},
+		printError: (line) => {
+			console.error(line);
+		},
+	});
+	if (!complete) process.exit(1);
 }
