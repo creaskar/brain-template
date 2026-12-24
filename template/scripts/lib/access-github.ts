@@ -28,23 +28,23 @@ function readInvitations(runGh: GhRunner, organization: string): OrganizationInv
 	const pending = listLines(
 		runGh,
 		`orgs/${organization}/invitations?per_page=100`,
-		String.raw`.[] | select(.login != null) | "\(.id) \(.login)"`,
+		String.raw`.[] | select(.login != null) | "\(.id) \(.login) \(.role)"`,
 	).map((line) => {
-		const [id, login] = splitPair(line);
+		const [id = "", login = "", role = ""] = line.split(" ");
 		const teams = listLines(
 			runGh,
 			`orgs/${organization}/invitations/${id}/teams?per_page=100`,
 			".[].slug",
 		);
-		return { login, teams, failed: false };
+		return { login, role, teams, failed: false };
 	});
 	const failed = listLines(
 		runGh,
 		`orgs/${organization}/failed_invitations?per_page=100`,
-		String.raw`.[] | select(.login != null) | "\(.login) \(.failed_reason // "expired")"`,
+		String.raw`.[] | select(.login != null) | "\(.login) \(.role) \(.failed_reason // "expired")"`,
 	).map((line) => {
-		const [login, ...reason] = line.split(" ");
-		return { login: login ?? "", teams: [], failed: true, failed_reason: reason.join(" ") };
+		const [login = "", role = "", ...reason] = line.split(" ");
+		return { login, role, teams: [], failed: true, failed_reason: reason.join(" ") };
 	});
 	return [...pending, ...failed];
 }
@@ -77,10 +77,10 @@ function readOutside(
 		for (const line of listLines(
 			runGh,
 			`repos/${organization}/${repository}/invitations?per_page=100`,
-			String.raw`.[] | select(.invitee != null) | "\(.invitee.login) \(.expired)"`,
+			String.raw`.[] | select(.invitee != null) | "\(.invitee.login) \(.expired) \(.permissions)"`,
 		)) {
-			const [login, expired] = splitPair(line);
-			invitations.push({ login, repository, expired: expired === "true" });
+			const [login = "", expired = "", role = ""] = line.split(" ");
+			invitations.push({ login, repository, role, expired: expired === "true" });
 		}
 	}
 	return { outside, invitations };
