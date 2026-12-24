@@ -2,6 +2,12 @@
 
 Every release of the template, newest first. Versions follow [semantic versioning](https://semver.org/): a major version may break a brain, and says how to upgrade. `schema_version` changes only when the shape of `brain.config.yaml` changes, and then the release ships its migration.
 
+## 2.7.0 (unreleased)
+
+- **A brain's scripts are linted with ESLint 10**, with the same rules as before. ESLint 10 loads the config nearest to each file, so `eslint.config.mjs` now names its own folder as the root of the tsconfig for every file: a repository with a second config in a subfolder failed to parse its plain JavaScript.
+
+Upgrading: `copier update` as always, then `pnpm install` and `pnpm lint`. The Node 24 a brain already asks for is enough for ESLint 10.
+
 ## 2.6.0 (2026-12-23)
 
 - **Another template can have `pnpm generate` write its files and `pnpm check` compare them**: a `scripts/<key>/generated.ts` that exports `buildGeneratedFiles(root)` is an extension (`scripts/lib/extensions.ts`). `pnpm check` gives each one its own `generated (scripts/<key>)` step. The step fails while a file it generates is missing or differs, naming `pnpm generate`. It also fails when the extension cannot be loaded, does not export the function, throws, resolves to something else, or reports an error of its own: an extension is never skipped in silence. A file outside the brain, or one that this template or another extension already generates, is refused with both names.
