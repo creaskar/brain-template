@@ -1,0 +1,264 @@
+import { describe, expect, it } from "vitest";
+import type { OrganizationAccess } from "../template/scripts/lib/access.ts";
+import { listAccessDrift } from "../template/scripts/lib/access.ts";
+import { type GhRunner, readPublishedAccess } from "../template/scripts/lib/access-github.ts";
+import {
+	type AccessPlanItem,
+	type PublishedOrganization,
+	buildAccessPlan,
+	listMissingItems,
+	toApiPermission,
+} from "../template/scripts/lib/access-plan.ts";
+
+const wanted: OrganizationAccess = {
+	settings: {
+		two_factor_required: true,
+		default_repository_permission: "none",
+		members_can_create_repositories: false,
+	},
+	owners: ["director"],
+	teams: {
+		owners: { members: ["director"], repositories: { brain: "maintain", core: "maintain" } },
+		contributors: { members: ["dev"], repositories: { core: "write" } },
+	},
+	outside_collaborators: { helper: { core: "write" } },
+};
+
+/** An organization that already has everything `wanted` declares. */
+function buildMatching(): PublishedOrganization {
+	return {
+		...structuredClone(wanted),
+		members: ["director", "dev"],
+		repositories: ["brain", "core"],
+		invitations: [],
+		repository_invitations: [],
+	};
+}
+
+/** A new organization: only its owner, its repositories, and GitHub's defaults. */
+function buildEmpty(): PublishedOrganization {
+	return {
+		settings: {
+			two_factor_required: false,
+			default_repository_permission: "read",
+			members_can_create_repositories: true,
+		},
+		owners: ["director"],
+		teams: {},
+		outside_collaborators: {},
+		members: ["director", "old-member"],
+		repositories: ["brain", "core"],
+		invitations: [],
+		repository_invitations: [],
+	};
+}
+
+function findItem(items: AccessPlanItem[], name: string): AccessPlanItem {
+	const item = items.find((candidate) => candidate.name === name);
+	if (!item) throw new Error(`no item ${name} in the plan`);
+	return item;
+}
+
+describe("buildAccessPlan", () => {
+	it("finds everything present in an organization that matches the file", () => {
+		const plan = buildAccessPlan("example", wanted, buildMatching());
+		expect(plan.items.every((item) => item.present)).toBe(true);
+		expect(plan.items.flatMap((item) => item.commands)).toEqual([]);
+		expect(listMissingItems(plan)).toEqual([]);
+	});
+
+	it("lists the settings, the owners, each team and the collaborators in that order", () => {
+		const plan = buildAccessPlan("example", wanted, buildEmpty());
+		const kinds = plan.items.filter((item) => item.kind !== "extra").map((item) => item.kind);
+		expect([...new Set(kinds)]).toEqual([
+			"settings",
+			"owner",
+			"team",
+			"team-member",
+			"team-repository",
+			"outside-collaborator",
+		]);
+		const team = findItem(plan.items, "contributors");
+		expect(team.commands).toEqual([
+			{
+				file: "gh",
+				args: [
+					"api",
+					"-X",
+					"POST",
+					"orgs/example/teams",
+					"-f",
+					"name=contributors",
+					"-f",
+					"privacy=closed",
+				],
+			},
+		]);
+		expect(findItem(plan.items, "contributors/core").commands[0]?.args).toContain(
+			"permission=push",
+		);
+	});
+
+	it("never carries a command for an extra, and counts who would lose access", () => {
+		const published = buildEmpty();
+		published.teams.legacy = { members: ["old-member"], repositories: { core: "admin" } };
+		published.outside_collaborators.guest = { brain: "read" };
+		const plan = buildAccessPlan("example", wanted, published);
+		const extras = plan.items.filter((item) => item.kind === "extra");
+		expect(extras.map((item) => item.name)).toEqual([
+			"settings.default_repository_permission",
+			"settings.members_can_create_repositories",
+			"team legacy",
+			"outside-collaborator guest",
+		]);
+		expect(extras.every((item) => item.commands.length === 0 && !item.present)).toBe(true);
+		expect(extras[0]?.note).toContain("takes access from 1 member(s)");
+		expect(listMissingItems(plan).some((item) => item.kind === "extra")).toBe(false);
+	});
+
+	it("takes a role higher on GitHub than in the file as an extra, and raises a lower one", () => {
+		const published = buildMatching();
+		published.teams.owners = {
+			members: ["director"],
+			repositories: { brain: "admin", core: "read" },
+		};
+		const items = buildAccessPlan("example", wanted, published).items;
+		expect(findItem(items, "team-repository owners/brain")).toMatchObject({
+			kind: "extra",
+			commands: [],
+		});
+		expect(findItem(items, "owners/core").commands[0]?.args).toContain("permission=maintain");
+	});
+
+	it("leaves the 2FA requirement and a new owner to a person, with the page that says why", () => {
+		const published = buildEmpty();
+		published.owners = [];
+		const items = buildAccessPlan("example", wanted, published).items;
+		for (const name of ["two_factor_required", "director"]) {
+			const item = findItem(items, name);
+			expect(item.commands).toEqual([]);
+			expect(item.manual?.docs).toMatch(/^https:\/\/docs\.github\.com\//);
+		}
+		expect(listMissingItems({ organization: "example", items }).map((item) => item.name)).toContain(
+			"two_factor_required",
+		);
+	});
+
+	it("counts a pending invitation as done and does not send a failed one again", () => {
+		const published = buildMatching();
+		published.teams.contributors = { members: [], repositories: { core: "write" } };
+		published.invitations = [{ login: "dev", teams: ["contributors"], failed: false }];
+		expect(
+			findItem(buildAccessPlan("example", wanted, published).items, "contributors/dev"),
+		).toMatchObject({
+			kind: "invitation",
+			present: true,
+		});
+		published.invitations = [
+			{ login: "dev", teams: [], failed: true, failed_reason: "Invitation expired" },
+		];
+		const failed = findItem(
+			buildAccessPlan("example", wanted, published).items,
+			"contributors/dev",
+		);
+		expect(failed).toMatchObject({ kind: "invitation", present: false, commands: [] });
+		expect(failed.note).toContain("Invitation expired");
+	});
+
+	it("does the same with a collaborator's invitation to a repository", () => {
+		const published = buildMatching();
+		published.outside_collaborators = {};
+		published.repository_invitations = [{ login: "helper", repository: "core", expired: true }];
+		expect(
+			findItem(buildAccessPlan("example", wanted, published).items, "helper/core"),
+		).toMatchObject({
+			present: false,
+			commands: [],
+		});
+		published.repository_invitations = [{ login: "helper", repository: "core", expired: false }];
+		expect(
+			findItem(buildAccessPlan("example", wanted, published).items, "helper/core").present,
+		).toBe(true);
+	});
+
+	it("waits for a repository that does not exist yet instead of failing", () => {
+		const published = buildEmpty();
+		published.repositories = ["core"];
+		const item = findItem(buildAccessPlan("example", wanted, published).items, "owners/brain");
+		expect(item).toMatchObject({ present: false, commands: [], note: "brain does not exist yet" });
+	});
+
+	it("carries no token: every command is `gh api` with a path and fields", () => {
+		const plan = buildAccessPlan("example", wanted, buildEmpty());
+		const args = plan.items.flatMap((item) => item.commands.flatMap((command) => command.args));
+		expect(args.join(" ")).not.toMatch(/token|authorization|gh[opsu]_/i);
+		expect(
+			plan.items.flatMap((item) => item.commands).every((command) => command.args[0] === "api"),
+		).toBe(true);
+	});
+});
+
+describe("toApiPermission", () => {
+	it("writes the API's names for read and write and keeps the rest", () => {
+		const roles = ["read", "triage", "write", "maintain", "admin"];
+		expect(roles.map((role) => toApiPermission(role))).toEqual([
+			"pull",
+			"triage",
+			"push",
+			"maintain",
+			"admin",
+		]);
+	});
+});
+
+// Saved answers of `gh api ... --jq`, by the path each call asks for.
+const SAVED: Record<string, string> = {
+	"orgs/example": JSON.stringify({
+		two_factor_required: true,
+		default_repository_permission: "none",
+		members_can_create_repositories: false,
+	}),
+	"orgs/example/members?role=admin&per_page=100": "director\n",
+	"orgs/example/members?per_page=100": "director\ndev\n",
+	"orgs/example/teams?per_page=100": "owners\n",
+	"orgs/example/teams/owners/members?per_page=100": "director\n",
+	"orgs/example/teams/owners/repos?per_page=100": "brain maintain\ncore maintain\n",
+	"orgs/example/repos?per_page=100": "brain\ncore\n",
+	"orgs/example/outside_collaborators?per_page=100": "helper\n",
+	"repos/example/brain/collaborators?affiliation=outside&per_page=100": "",
+	"repos/example/core/collaborators?affiliation=outside&per_page=100": "helper write\n",
+	"repos/example/brain/invitations?per_page=100": "",
+	"repos/example/core/invitations?per_page=100": "",
+	"orgs/example/invitations?per_page=100": "7 dev\n",
+	"orgs/example/invitations/7/teams?per_page=100": "contributors\n",
+	"orgs/example/failed_invitations?per_page=100": "",
+};
+
+const savedGh: GhRunner = (args) => {
+	const path = args.find((arg) => arg.startsWith("orgs/") || arg.startsWith("repos/"));
+	const answer = path === undefined ? undefined : SAVED[path];
+	if (answer === undefined) throw new Error(`no saved answer for gh ${args.join(" ")}`);
+	return answer;
+};
+
+describe("readPublishedAccess", () => {
+	it("reads the organization from saved GitHub answers, invitations included", () => {
+		const published = readPublishedAccess(savedGh, "example");
+		expect(published.teams.owners?.repositories).toEqual({ brain: "maintain", core: "maintain" });
+		expect(published.outside_collaborators).toEqual({ helper: { core: "write" } });
+		expect(published.invitations).toEqual([
+			{ login: "dev", teams: ["contributors"], failed: false },
+		]);
+		expect(published.members).toEqual(["director", "dev"]);
+	});
+
+	it("gives `--check` the same differences as before from what it reads", () => {
+		const published = readPublishedAccess(savedGh, "example");
+		expect(listAccessDrift(wanted, published)).toEqual(["teams: missing on GitHub: contributors"]);
+		const plan = buildAccessPlan("example", wanted, published);
+		expect(findItem(plan.items, "contributors/dev")).toMatchObject({
+			kind: "invitation",
+			present: true,
+		});
+	});
+});

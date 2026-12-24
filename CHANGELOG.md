@@ -2,6 +2,12 @@
 
 Every release of the template, newest first. Versions follow [semantic versioning](https://semver.org/): a major version may break a brain, and says how to upgrade. `schema_version` changes only when the shape of `brain.config.yaml` changes, and then the release ships its migration.
 
+## 2.7.0 (2026-12-24)
+
+- **`pnpm access:sync` can add what `00-company/access.yaml` declares and GitHub lacks**: `--plan` prints in JSON one item per setting, owner, team, team member, invitation, team role and outside collaborator, with `present` and the `gh api` commands that would add it. `--apply` shows that plan, asks for the organization's name typed in a terminal and runs the commands, through `gh` and its session, so no token is passed nor printed; then it reads the organization again and exits with an error while something is still to do. It never takes an access away: an access GitHub has and the file does not, a role higher than the file's, or a base permission or repository creation that would leave someone without what they have today, is an `extra` item with no command, and the plan says how many people it affects. An invitation already sent is counted, and a failed or expired one is named and never sent again on its own. Requiring 2FA and making an owner stay steps for a person, with the GitHub page that says why. A repository the file names and the organization does not have yet waits instead of failing. `--check` names the same differences as before.
+
+Upgrading: nothing to do. `--apply` is for a person who owns the organization, never for an agent: a company whose agents work in a terminal with an owner's `gh` session denies it to them in its own hooks.
+
 ## 2.6.0 (2026-12-23)
 
 - **Another template can have `pnpm generate` write its files and `pnpm check` compare them**: a `scripts/<key>/generated.ts` that exports `buildGeneratedFiles(root)` is an extension (`scripts/lib/extensions.ts`). `pnpm check` gives each one its own `generated (scripts/<key>)` step. The step fails while a file it generates is missing or differs, naming `pnpm generate`. It also fails when the extension cannot be loaded, does not export the function, throws, resolves to something else, or reports an error of its own: an extension is never skipped in silence. A file outside the brain, or one that this template or another extension already generates, is refused with both names.

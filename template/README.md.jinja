@@ -63,6 +63,7 @@ pnpm check      # frontmatter, links, catalog and generated files
 pnpm review     # drafts, reviews past their review_by, active documents citing a deprecated one, and products with a repo still in idea or planned
 pnpm repo:sync  # the repository's description and topics on GitHub, from brain.config.yaml
 pnpm access:sync --check  # the organization's teams, members, roles and owners against 00-company/access.yaml
+pnpm access:sync --plan   # in JSON, what GitHub lacks and the commands that add it; --apply runs them, for an owner in a terminal, and never takes an access away
 pnpm lint       # ESLint on the scripts; CI runs it with pnpm unused, the scripts' unused code
 ```
 
