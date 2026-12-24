@@ -114,6 +114,9 @@ describe("buildAccessPlan", () => {
 		]);
 		expect(extras.every((item) => item.commands.length === 0 && !item.present)).toBe(true);
 		expect(extras[0]?.note).toContain("takes access from 1 member(s)");
+		expect(
+			extras.every((item) => item.note?.includes("declares it in 00-company/access.yaml")),
+		).toBe(true);
 		expect(listMissingItems(plan).some((item) => item.kind === "extra")).toBe(false);
 	});
 

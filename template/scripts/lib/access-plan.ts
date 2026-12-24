@@ -2,7 +2,7 @@
 // `--apply` runs. It only ever adds: an access GitHub has and the file does not, or a role higher
 // than the file's, is an `extra` item with no command, because taking an access away is a person's
 // decision. Each item says whether it is present and which `gh` commands would add it.
-import type { OrganizationAccess, RepositoryRoles } from "./access.ts";
+import { ACCESS_FILE, type OrganizationAccess, type RepositoryRoles } from "./access.ts";
 
 /** An invitation to the organization: pending, or one GitHub marks as failed (it expired). */
 export interface OrganizationInvitation {
@@ -120,7 +120,13 @@ function buildItem(
 }
 
 function buildExtra(name: string, note: string): AccessPlanItem {
-	return { kind: "extra", name, present: false, commands: [], note };
+	return {
+		kind: "extra",
+		name,
+		present: false,
+		commands: [],
+		note: `${note}. A person takes it away on GitHub or declares it in ${ACCESS_FILE}`,
+	};
 }
 
 function listSettingsItems(
