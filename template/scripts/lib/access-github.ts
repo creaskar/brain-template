@@ -3,6 +3,7 @@
 // runner comes in as an argument, so the tests answer with saved GitHub responses.
 import type { OrganizationAccess, RepositoryRoles } from "./access.ts";
 import type {
+	EmailInvitation,
 	OrganizationInvitation,
 	PublishedOrganization,
 	RepositoryInvitation,
@@ -24,20 +25,32 @@ function splitPair(line: string): [string, string] {
 	return [first, second];
 }
 
-function readInvitations(runGh: GhRunner, organization: string): OrganizationInvitation[] {
-	const pending = listLines(
+/** What `jq` prints for an invitation sent to an email address, which has no login. */
+const NO_LOGIN = "-";
+
+function readInvitations(
+	runGh: GhRunner,
+	organization: string,
+): { invitations: OrganizationInvitation[]; byEmail: EmailInvitation[] } {
+	const pending: OrganizationInvitation[] = [];
+	const byEmail: EmailInvitation[] = [];
+	for (const line of listLines(
 		runGh,
 		`orgs/${organization}/invitations?per_page=100`,
-		String.raw`.[] | select(.login != null) | "\(.id) \(.login) \(.role)"`,
-	).map((line) => {
+		String.raw`.[] | "\(.id) \(.login // "${NO_LOGIN}") \(.role)"`,
+	)) {
 		const [id = "", login = "", role = ""] = line.split(" ");
+		if (login === NO_LOGIN) {
+			byEmail.push({ id, role, repository: null });
+			continue;
+		}
 		const teams = listLines(
 			runGh,
 			`orgs/${organization}/invitations/${id}/teams?per_page=100`,
 			".[].slug",
 		);
-		return { login, role, teams, failed: false };
-	});
+		pending.push({ login, role, teams, failed: false });
+	}
 	const failed = listLines(
 		runGh,
 		`orgs/${organization}/failed_invitations?per_page=100`,
@@ -46,14 +59,18 @@ function readInvitations(runGh: GhRunner, organization: string): OrganizationInv
 		const [login = "", role = "", ...reason] = line.split(" ");
 		return { login, role, teams: [], failed: true, failed_reason: reason.join(" ") };
 	});
-	return [...pending, ...failed];
+	return { invitations: [...pending, ...failed], byEmail };
 }
 
 function readOutside(
 	runGh: GhRunner,
 	organization: string,
 	repositories: string[],
-): { outside: Record<string, RepositoryRoles>; invitations: RepositoryInvitation[] } {
+): {
+	outside: Record<string, RepositoryRoles>;
+	invitations: RepositoryInvitation[];
+	byEmail: EmailInvitation[];
+} {
 	const outside: Record<string, RepositoryRoles> = {};
 	for (const login of listLines(
 		runGh,
@@ -63,6 +80,7 @@ function readOutside(
 		outside[login] = {};
 	}
 	const invitations: RepositoryInvitation[] = [];
+	const byEmail: EmailInvitation[] = [];
 	for (const repository of repositories) {
 		if (Object.keys(outside).length > 0) {
 			const lines = listLines(
@@ -77,13 +95,17 @@ function readOutside(
 		for (const line of listLines(
 			runGh,
 			`repos/${organization}/${repository}/invitations?per_page=100`,
-			String.raw`.[] | select(.invitee != null) | "\(.invitee.login) \(.expired) \(.permissions)"`,
+			String.raw`.[] | "\(.id) \(.invitee.login // "${NO_LOGIN}") \(.expired) \(.permissions)"`,
 		)) {
-			const [login = "", expired = "", role = ""] = line.split(" ");
-			invitations.push({ login, repository, role, expired: expired === "true" });
+			const [id = "", login = "", expired = "", role = ""] = line.split(" ");
+			if (login !== NO_LOGIN) {
+				invitations.push({ login, repository, role, expired: expired === "true" });
+			} else if (expired !== "true") {
+				byEmail.push({ id, role, repository });
+			}
 		}
 	}
-	return { outside, invitations };
+	return { outside, invitations, byEmail };
 }
 
 /** The organization as GitHub has it today. */
@@ -120,15 +142,17 @@ export function readPublishedAccess(runGh: GhRunner, organization: string): Publ
 		};
 	}
 	const repositories = listLines(runGh, `orgs/${organization}/repos?per_page=100`, ".[].name");
-	const { outside, invitations } = readOutside(runGh, organization, repositories);
+	const outside = readOutside(runGh, organization, repositories);
+	const invited = readInvitations(runGh, organization);
 	return {
 		settings,
 		owners,
 		teams,
-		outside_collaborators: outside,
+		outside_collaborators: outside.outside,
 		members,
 		repositories,
-		invitations: readInvitations(runGh, organization),
-		repository_invitations: invitations,
+		invitations: invited.invitations,
+		repository_invitations: outside.invitations,
+		email_invitations: [...invited.byEmail, ...outside.byEmail],
 	};
 }

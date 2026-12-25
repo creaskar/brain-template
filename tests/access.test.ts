@@ -62,6 +62,14 @@ describe("listAccessDrift", () => {
 		expect(listAccessDrift(wanted, published)).toEqual([]);
 	});
 
+	it("takes a login in other capitals as the same person", () => {
+		const published = structuredClone(wanted);
+		published.owners = ["Director"];
+		getTeam(published, "owners").members = ["DIRECTOR"];
+		published.outside_collaborators = { Helper: { Core: "write" } };
+		expect(listAccessDrift(wanted, published)).toEqual([]);
+	});
+
 	it("names each access given or taken by hand", () => {
 		const published = structuredClone(wanted);
 		const owners = getTeam(published, "owners");
@@ -109,6 +117,19 @@ describe("access.yaml", () => {
 		const root = makeBrain(VALID_FILE);
 		expect(listAccessFileErrors(root)).toEqual([]);
 		expect(readAccessFile(root).organization).toBe("example");
+	});
+
+	it("rejects the same person or repository twice with different capitals", () => {
+		const root = makeBrain(
+			VALID_FILE.replace(
+				"outside_collaborators: {}",
+				"outside_collaborators: { Ana: { core: read }, ana: { core: read, Core: admin } }",
+			),
+		);
+		expect(listAccessFileErrors(root)).toEqual([
+			"00-company/access.yaml: /outside_collaborators names the same twice, with different capitals",
+			"00-company/access.yaml: /outside_collaborators/ana names the same twice, with different capitals",
+		]);
 	});
 
 	it("rejects a third owner and a role GitHub does not have", () => {
