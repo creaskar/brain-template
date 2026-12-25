@@ -13,6 +13,7 @@
 		"knip.jsonc": "25c1a820eb9d8986a9a6d3e16cad159629939c57f39920dea65b4ea054864c3d",
 		"package.json": "f1b7370cf9cf8c84e925dfa480acb9e3fc9c27d1a3b542b2df1e7ed44ade6081",
 		"pnpm-lock.yaml": "51ff4c988bdac7e7e7e58863653a4ccfc1a63c592be96feb858f1ae41ef9cc0c",
+		"pnpm-workspace.yaml": "c783034004d1956ea88eeba6cf95d8afba789d9aa9713d1af6260f4f2a6d1163",
 		"schemas/access.schema.json": "a61554d86a3460127b15e88054ce52cc08552cb9ef9c1edd052c44688bd72b65",
 		"schemas/catalog.schema.json": "fe549b2d21073edce0e0d34508941d2acaada1fc0073031600acc255726ebfdc",
 		"schemas/config.schema.json": "4b0ebad6398db0f0a6f35d030734edabcf63ee8ff84bef7062803406993e2531",
@@ -34,7 +35,7 @@
 		"scripts/lib/review.ts": "8542af7439bab5a9149ecfd1489b585a51eccb8a82ff61cd12092202f4bdd217",
 		"scripts/lib/schemas.ts": "4553f11461343d0adba0d097a9cea605fbe0b2c9ce46ccc3619b0dd2be364360",
 		"scripts/lib/tables.ts": "2f1d788a4aeca3b8e6c59889e26052f5479657e06edd7efe6d8fb70862818863",
-		"scripts/lib/template-files.ts": "e3b95921ad3a7beca4ef217b19f024de95fc471a922e20bdd19d6f4a571881cf",
+		"scripts/lib/template-files.ts": "52cfa2d04c8c0f3a6d8baecf37d1dd516473769a8dd0f8c798ee1ee76dfe0a1f",
 		"scripts/repo-sync.ts": "f2f176fab5529b10de620d593d067d45635e7da5fc935bb1c0309b8abfc2e09c",
 		"scripts/review.ts": "a4f59d4e9effc7523163793ebfe9acee50d1eb90b91402f30c8024366df38310",
 		"tsconfig.json": "5373509269bbdb7635e0953d24c53bd022762f12b91465d720d740ef102d2d63"
