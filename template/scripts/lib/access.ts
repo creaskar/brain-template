@@ -43,7 +43,65 @@ export function listAccessFileErrors(root: string): string[] {
 	} catch (error) {
 		return [`${ACCESS_FILE}: ${(error as Error).message}`];
 	}
-	return listSchemaErrors(root, "access", data).map((error) => `${ACCESS_FILE}: ${error}`);
+	const errors = listSchemaErrors(root, "access", data);
+	if (errors.length === 0) errors.push(...listRepeatedNames(data as AccessFile));
+	return errors.map((error) => `${ACCESS_FILE}: ${error}`);
+}
+
+function lowerNames(names: string[]): string[] {
+	return [...new Set(names.map((name) => name.toLowerCase()))];
+}
+
+function lowerKeys<T>(record: Record<string, T>): Record<string, T> {
+	return Object.fromEntries(
+		Object.entries(record).map(([name, value]) => [name.toLowerCase(), value]),
+	);
+}
+
+/**
+ * The same access with every login and repository in lowercase. GitHub reads `Ana` and `ana` as one
+ * person, and gives back the spelling it stored: compared as text, someone who has the access would
+ * look as if they lacked it.
+ */
+export function normalizeNames(access: OrganizationAccess): OrganizationAccess {
+	return {
+		settings: access.settings,
+		owners: lowerNames(access.owners),
+		teams: Object.fromEntries(
+			Object.entries(access.teams).map(([slug, team]) => [
+				slug,
+				{ members: lowerNames(team.members), repositories: lowerKeys(team.repositories) },
+			]),
+		),
+		outside_collaborators: lowerKeys(
+			Object.fromEntries(
+				Object.entries(access.outside_collaborators).map(([login, roles]) => [
+					login,
+					lowerKeys(roles),
+				]),
+			),
+		),
+	};
+}
+
+/** Names written twice in one place with different capitals, which could ask for two roles. */
+function listRepeatedNames(access: OrganizationAccess): string[] {
+	const places: [string, string[]][] = [
+		["owners", access.owners],
+		["outside_collaborators", Object.keys(access.outside_collaborators)],
+	];
+	for (const [slug, team] of Object.entries(access.teams)) {
+		places.push(
+			[`teams/${slug}/members`, team.members],
+			[`teams/${slug}/repositories`, Object.keys(team.repositories)],
+		);
+	}
+	for (const [login, roles] of Object.entries(access.outside_collaborators)) {
+		places.push([`outside_collaborators/${login}`, Object.keys(roles)]);
+	}
+	return places
+		.filter(([, names]) => lowerNames(names).length < names.length)
+		.map(([place]) => `/${place} names the same twice, with different capitals`);
 }
 
 /** Reads `access.yaml` and throws with every schema error when it is missing or not valid. */
@@ -86,9 +144,11 @@ function compareRoles(
 
 /** Each difference between the file and GitHub, as a line a person can act on. */
 export function listAccessDrift(
-	wanted: OrganizationAccess,
-	published: OrganizationAccess,
+	wantedAccess: OrganizationAccess,
+	publishedAccess: OrganizationAccess,
 ): string[] {
+	const wanted = normalizeNames(wantedAccess);
+	const published = normalizeNames(publishedAccess);
 	const drift: string[] = [];
 	for (const key of Object.keys(wanted.settings) as (keyof OrganizationSettings)[]) {
 		const current = published.settings[key];

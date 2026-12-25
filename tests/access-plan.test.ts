@@ -32,6 +32,7 @@ function buildMatching(): PublishedOrganization {
 		repositories: ["brain", "core"],
 		invitations: [],
 		repository_invitations: [],
+		email_invitations: [],
 	};
 }
 
@@ -50,6 +51,7 @@ function buildEmpty(): PublishedOrganization {
 		repositories: ["brain", "core"],
 		invitations: [],
 		repository_invitations: [],
+		email_invitations: [],
 	};
 }
 
@@ -268,6 +270,65 @@ describe("buildAccessPlan", () => {
 		expect(extras.every((item) => item.commands.length === 0)).toBe(true);
 	});
 
+	it("takes a login and a repository in other capitals as the same", () => {
+		const published = buildMatching();
+		published.owners = ["Director"];
+		published.members = ["Director", "Dev"];
+		published.repositories = ["Brain", "Core"];
+		published.teams = {
+			owners: { members: ["Director"], repositories: { Brain: "maintain", Core: "maintain" } },
+			contributors: { members: ["Dev"], repositories: { Core: "write" } },
+		};
+		published.outside_collaborators = { Helper: { Core: "write" } };
+		const plan = buildAccessPlan("example", wanted, published);
+		expect(plan.items.filter((item) => !item.present)).toEqual([]);
+	});
+
+	it("never lowers the role of a login in other capitals", () => {
+		const commandsFor = (published: PublishedOrganization) =>
+			buildAccessPlan("example", wanted, published).items.flatMap((item) => item.commands);
+
+		const collaborator = buildMatching();
+		collaborator.outside_collaborators = { Helper: { core: "admin" } };
+		expect(commandsFor(collaborator)).toEqual([]);
+
+		// GitHub lists a team's maintainers among its members, without their role.
+		const maintainer = buildMatching();
+		maintainer.teams.contributors = { members: ["Dev"], repositories: { core: "write" } };
+		expect(commandsFor(maintainer)).toEqual([]);
+
+		const invited = buildMatching();
+		invited.outside_collaborators = {};
+		invited.repository_invitations = [
+			{ login: "Helper", repository: "core", role: "admin", expired: false },
+		];
+		expect(commandsFor(invited)).toEqual([]);
+	});
+
+	it("leaves to a person an outside collaborator who is already a member", () => {
+		const published = buildMatching();
+		published.members.push("Helper");
+		published.outside_collaborators = {};
+		const item = findItem(buildAccessPlan("example", wanted, published).items, "helper/core");
+		expect(item).toMatchObject({ present: false, commands: [] });
+		expect(item.note).toContain("a member of the organization on GitHub");
+	});
+
+	it("names an invitation sent by email as an extra, with its role", () => {
+		const published = buildMatching();
+		published.email_invitations = [
+			{ id: "8", role: "admin", repository: null },
+			{ id: "9", role: "write", repository: "core" },
+		];
+		const extras = buildAccessPlan("example", wanted, published).items.filter(
+			(item) => item.kind === "extra",
+		);
+		expect(extras.map((item) => item.name)).toEqual(["invitation #8", "invitation #9"]);
+		expect(extras[0]?.note).toContain("invited to the organization as admin by email");
+		expect(extras[1]?.note).toContain("invited to core as write by email");
+		expect(extras.every((item) => item.commands.length === 0)).toBe(true);
+	});
+
 	it("sends a boolean setting as a JSON boolean", () => {
 		const published = buildMatching();
 		const open = {
@@ -351,8 +412,9 @@ const SAVED: Record<string, string> = {
 	"repos/example/brain/collaborators?affiliation=outside&per_page=100": "",
 	"repos/example/core/collaborators?affiliation=outside&per_page=100": "helper write\n",
 	"repos/example/brain/invitations?per_page=100": "",
-	"repos/example/core/invitations?per_page=100": "guest true read\n",
-	"orgs/example/invitations?per_page=100": "7 dev direct_member\n",
+	"repos/example/core/invitations?per_page=100":
+		"3 guest true read\n4 - false write\n5 - true admin\n",
+	"orgs/example/invitations?per_page=100": "7 dev direct_member\n8 - admin\n",
 	"orgs/example/invitations/7/teams?per_page=100": "contributors\n",
 	"orgs/example/failed_invitations?per_page=100": "late direct_member Invitation expired\n",
 };
@@ -385,6 +447,19 @@ describe("readPublishedAccess", () => {
 			{ login: "guest", repository: "core", role: "read", expired: true },
 		]);
 		expect(published.members).toEqual(["director"]);
+	});
+
+	it("reads the pending invitations sent by email without asking for the address", () => {
+		const asked: string[] = [];
+		const published = readPublishedAccess((args) => {
+			asked.push(args.join(" "));
+			return savedGh(args);
+		}, "example");
+		expect(published.email_invitations).toEqual([
+			{ id: "8", role: "admin", repository: null },
+			{ id: "4", role: "write", repository: "core" },
+		]);
+		expect(asked.join("\n")).not.toContain("email");
 	});
 
 	it("gives `--check` the same differences as before from what it reads", () => {

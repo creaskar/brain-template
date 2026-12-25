@@ -2,7 +2,12 @@
 // `--apply` runs. It only ever adds: an access GitHub has and the file does not, or a role higher
 // than the file's, is an `extra` item with no command, because taking an access away is a person's
 // decision. Each item says whether it is present and which `gh` commands would add it.
-import { ACCESS_FILE, type OrganizationAccess, type RepositoryRoles } from "./access.ts";
+import {
+	ACCESS_FILE,
+	type OrganizationAccess,
+	type RepositoryRoles,
+	normalizeNames,
+} from "./access.ts";
 
 /** An invitation to the organization: pending, or one GitHub marks as failed (it expired). */
 export interface OrganizationInvitation {
@@ -27,6 +32,17 @@ export interface RepositoryInvitation {
 	expired: boolean;
 }
 
+/**
+ * A pending invitation sent to an email address, so GitHub names no login. The address is not read:
+ * the id is enough to find it, and the plan is printed.
+ */
+export interface EmailInvitation {
+	id: string;
+	role: string;
+	/** `null` when it is to the organization. */
+	repository: string | null;
+}
+
 /** What GitHub has today, with what the plan needs besides the comparison of `--check`. */
 export interface PublishedOrganization extends OrganizationAccess {
 	/** Every member of the organization, the owners included. */
@@ -34,6 +50,7 @@ export interface PublishedOrganization extends OrganizationAccess {
 	repositories: string[];
 	invitations: OrganizationInvitation[];
 	repository_invitations: RepositoryInvitation[];
+	email_invitations: EmailInvitation[];
 }
 
 export interface PlanCommand {
@@ -401,6 +418,18 @@ function listOutsideItems(
 ): AccessPlanItem[] {
 	const items: AccessPlanItem[] = [];
 	for (const [login, roles] of Object.entries(wanted.outside_collaborators)) {
+		// GitHub does not list a member among the outside collaborators, so the role they may already
+		// have on the repository is unknown, and the file's could be lower.
+		if (published.members.includes(login)) {
+			for (const [repository, role] of Object.entries(roles)) {
+				items.push(
+					buildItem("outside-collaborator", `${login}/${repository}`, false, [], {
+						note: `a member of the organization on GitHub, an outside collaborator with ${role} in the file: a person decides which`,
+					}),
+				);
+			}
+			continue;
+		}
 		items.push(
 			...listRoleItems(
 				"outside-collaborator",
@@ -476,12 +505,42 @@ function listUndeclaredPeopleItems(
 	return items;
 }
 
+function listEmailInvitationItems(invitations: EmailInvitation[]): AccessPlanItem[] {
+	return invitations.map(({ id, role, repository }) =>
+		buildExtra(
+			`invitation #${id}`,
+			`invited to ${repository ?? "the organization"} as ${role} by email on GitHub, with no login to compare with the file`,
+		),
+	);
+}
+
+function normalizePublished(published: PublishedOrganization): PublishedOrganization {
+	const lower = (name: string): string => name.toLowerCase();
+	return {
+		...published,
+		...normalizeNames(published),
+		members: published.members.map((login) => lower(login)),
+		repositories: published.repositories.map((repository) => lower(repository)),
+		invitations: published.invitations.map((invite) => ({
+			...invite,
+			login: lower(invite.login),
+		})),
+		repository_invitations: published.repository_invitations.map((invite) => ({
+			...invite,
+			login: lower(invite.login),
+			repository: lower(invite.repository),
+		})),
+	};
+}
+
 /** Every setting of `access.yaml`, in the order `--apply` takes them, with what is missing. */
 export function buildAccessPlan(
 	organization: string,
-	wanted: OrganizationAccess,
-	published: PublishedOrganization,
+	wantedAccess: OrganizationAccess,
+	publishedAccess: PublishedOrganization,
 ): AccessPlan {
+	const wanted = normalizeNames(wantedAccess);
+	const published = normalizePublished(publishedAccess);
 	return {
 		organization,
 		items: [
@@ -490,6 +549,7 @@ export function buildAccessPlan(
 			...listTeamItems(organization, wanted, published),
 			...listOutsideItems(organization, wanted, published),
 			...listUndeclaredPeopleItems(wanted, published),
+			...listEmailInvitationItems(published.email_invitations),
 		],
 	};
 }
