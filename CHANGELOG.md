@@ -5,8 +5,9 @@ Every release of the template, newest first. Versions follow [semantic versionin
 ## 2.7.0 (unreleased)
 
 - **A brain's scripts are linted with ESLint 10**, with the same rules as before. ESLint 10 loads the config nearest to each file, so `eslint.config.mjs` now names its own folder as the root of the tsconfig for every file: a repository with a second config in a subfolder failed to parse its plain JavaScript.
+- **A brain waits 24 hours before it installs a new version of a package**: `pnpm-workspace.yaml` comes with `minimumReleaseAge: 1440`, and `pnpm install` fails when the lockfile brings a younger one. pnpm waits by default, but only a written value is strict. `pnpm check` compares the file with the template's, like `package.json`.
 
-Upgrading: `copier update` as always, then `pnpm install` and `pnpm lint`. The Node 24 a brain already asks for is enough for ESLint 10.
+Upgrading: `copier update` as always, then `pnpm install` and `pnpm lint`. The Node 24 a brain already asks for is enough for ESLint 10. In a brain that already has a `pnpm-workspace.yaml` of its own, take the template's: `pnpm check` fails with any other.
 
 ## 2.6.0 (2026-12-23)
 

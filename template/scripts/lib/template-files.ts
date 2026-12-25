@@ -16,6 +16,8 @@ export const MANAGED_PATHS = [
 	".github/workflows",
 	"package.json",
 	"pnpm-lock.yaml",
+	// Managed so that a brain cannot shorten the wait before a new version without the check seeing it.
+	"pnpm-workspace.yaml",
 	"tsconfig.json",
 	"eslint.config.mjs",
 	"knip.jsonc",

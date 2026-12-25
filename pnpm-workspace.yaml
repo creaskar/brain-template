@@ -1,0 +1,5 @@
+# No version published in the last 24 hours (in minutes) is installed, and an install fails if the
+# lockfile brings one: most compromised packages are found and removed within hours. It is pnpm's
+# default too, but only a written value is strict (https://pnpm.io/settings). pnpm does not read it
+# from `.npmrc`.
+minimumReleaseAge: 1440

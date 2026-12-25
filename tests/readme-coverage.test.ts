@@ -13,6 +13,7 @@ const NOT_DESCRIBED = new Set([
 	".prettierignore",
 	"node_modules",
 	"pnpm-lock.yaml",
+	"pnpm-workspace.yaml",
 	"tsconfig.json",
 ]);
 
