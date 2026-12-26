@@ -51,6 +51,7 @@ brain/
 ├── inbox/
 │   └── questions.md      # what the brain does not know yet
 ├── _generated/           # what each repository says about itself, written by automation
+├── lint/                 # the lint rules Oxlint does not bring, for the scripts
 ├── schemas/              # JSON Schema of the configuration, the frontmatter, the catalog and the contracts
 ├── scripts/              # pnpm check, generate, review and repo:sync, in TypeScript
 ├── .claude/commands/     # /brain-ingest, /brain-adr, /brain-review and /brain-ask
@@ -63,6 +64,7 @@ brain/
 ├── brain.config.yaml     # name, languages, owners, folder visibility and GitHub presentation
 ├── contracts.yaml        # what other repositories read from the brain and write into _generated/
 ├── llms.txt              # the index an AI agent reads first, generated
+├── oxlint.config.ts      # the lint of the scripts, with the rules of lint/
 └── package.json
 ```
 
@@ -213,7 +215,7 @@ CI holds the template to it: on every change it updates a brain created with the
 Everything in a brain belongs to the company: it lives in the company's own repository, and nothing is ever sent back. `copier update` only downloads the template's new version; the template does not know who uses it. What follows is where a change to each file has to be made so an update does not undo it.
 
 - **Changed in the brain, never touched by an update:** the documents of the numbered folders, `catalog.yaml`, `contracts.yaml`, `brain.config.yaml`, `README.md` and `CHANGELOG.md`.
-- **Changed in the template (or a fork of it), replaced by an update:** `scripts/`, `schemas/`, `.github/workflows/` and the tooling configuration; the full list is `.template-files.json`.
+- **Changed in the template (or a fork of it), replaced by an update:** `scripts/`, `schemas/`, `lint/`, `.github/workflows/` and the tooling configuration; the full list is `.template-files.json`. In `scripts/`, `schemas/` and `lint/`, `pnpm check` also fails on a file of the brain's own: keep it in another folder.
 - **Changed in either, merged by an update:** `AGENTS.md`, the folders' READMEs and `.claude/commands/`. Copier keeps your edits and shows a conflict where both changed.
 
 `pnpm check` fails when a file of the second group was edited in the brain, because the next update would overwrite that edit without warning. To own those files too, see [Leaving the template](#leaving-the-template).
