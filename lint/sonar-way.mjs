@@ -142,8 +142,17 @@ export const SONAR_RULES_WITHOUT_TYPES = /** @type {const} */ ({
 	"unused-named-groups": "nobody: a group nobody reads by name still documents the expression",
 });
 
-/** The part of those rules that a selector finds, for `repo/no-known-mistake`. */
+/**
+ * What a selector finds, for `repo/no-known-mistake`: a part of those rules, and the rule of Sonar
+ * way that Oxlint does not have, `unicorn/no-unnecessary-polyfills`.
+ */
 export const KNOWN_MISTAKES = [
+	{
+		// S7742
+		selector:
+			"ImportDeclaration[source.value=/^core-js|polyfill|^(es6-promise|whatwg-fetch|isomorphic-fetch|object-assign)|^(array|object|promise|string)[.]/]",
+		message: "Node already brings it: drop the polyfill.",
+	},
 	{
 		// S2692
 		selector:

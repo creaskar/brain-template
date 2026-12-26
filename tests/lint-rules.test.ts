@@ -33,9 +33,15 @@ ruleTester.run("repo/name-shape", nameShapeRule, {
 });
 
 ruleTester.run("repo/no-ignored-result", ignoredResultRule, {
-	valid: ["const clean = name.trim();", "list.push(1);"],
+	valid: [
+		"const clean = name.trim();",
+		"list.push(1);",
+		"router.replace(href, { scroll: false });",
+	],
 	invalid: [
 		{ code: "name.trim();", errors: 1 },
+		{ code: 'name.replace(/-/g, " ");', errors: 1 },
+		{ code: "list.find((item) => item.open);", errors: 1 },
 		{ code: "list.map((item) => write(item));", errors: 1 },
 	],
 });
@@ -80,6 +86,7 @@ ruleTester.run("repo/no-known-mistake", syntaxRule, {
 		{ code: "await expect(async () => load()).rejects.toThrow();", options },
 	],
 	invalid: [
+		{ code: 'import "core-js/stable";', options, errors: 1 },
 		{ code: "text.indexOf(a) > 0;", options, errors: 1 },
 		{ code: "list.reduce(add);", options, errors: 1 },
 		{ code: "expect(async () => load()).toThrow();", options, errors: 1 },
