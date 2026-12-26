@@ -2,8 +2,20 @@
 	// `pnpm unused`: files, exports and dependencies nothing uses. The entries are the commands of
 	// `package.json` (this repository's and a brain's) and the tests, which knip's Vitest plugin finds.
 	"$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
-	"entry": ["scripts/*.ts", "template/scripts/*.ts"],
-	"project": ["scripts/**/*.ts", "template/scripts/**/*.ts", "tests/**/*.ts"],
+	// Only the brain's lint config is named: knip finds this repository's by itself.
+	"entry": [
+		"scripts/*.ts",
+		"template/scripts/*.ts",
+		"template/oxlint.config.ts",
+		"template/lint/repo-plugin.mjs",
+	],
+	"project": [
+		"scripts/**/*.ts",
+		"template/scripts/**/*.ts",
+		"tests/**/*.ts",
+		"lint/**/*.mjs",
+		"template/lint/**/*.mjs",
+	],
 	// An export its own file uses is the file's public name for it, as in Core.
 	"ignoreExportsUsedInFile": true,
 	// `pnpm check` in `ci.yml` runs in the rendered brain, whose `package.json` has the script.

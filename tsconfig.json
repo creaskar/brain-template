@@ -5,6 +5,7 @@
 		"module": "nodenext",
 		"moduleResolution": "nodenext",
 		"types": ["node"],
+		"allowJs": true,
 		"strict": true,
 		"noUncheckedIndexedAccess": true,
 		"noEmit": true,
@@ -13,5 +14,5 @@
 		"verbatimModuleSyntax": true,
 		"skipLibCheck": true
 	},
-	"include": ["scripts", "template/scripts", "tests"]
+	"include": ["oxlint.config.ts", "lint", "scripts", "template/scripts", "tests"]
 }

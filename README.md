@@ -66,7 +66,7 @@ brain/
 └── package.json
 ```
 
-Every folder opens with a README that says what it holds and what it does not. `60-clients/` only exists if the company keeps client records, and `.editorconfig`, `.prettierrc` and `.gitattributes` give every brain the same format and line endings on Windows, macOS and Linux. `.gitleaks.toml` keeps gitleaks' default rules and forgives only the SHA-256 of each file in the template's record. The scripts are linted with `eslint.config.mjs` (`pnpm lint`: typescript-eslint's strict presets, SonarJS and the shape of the names) and checked for unused code with `knip.jsonc` (`pnpm unused`), the same as this repository's own.
+Every folder opens with a README that says what it holds and what it does not. `60-clients/` only exists if the company keeps client records, and `.editorconfig`, `.prettierrc` and `.gitattributes` give every brain the same format and line endings on Windows, macOS and Linux. `.gitleaks.toml` keeps gitleaks' default rules and forgives only the SHA-256 of each file in the template's record. The scripts are linted with Oxlint (`pnpm lint`: `oxlint.config.ts` with the strict rules for TypeScript and SonarJS, and `lint/` with the rules it does not bring) and checked for unused code with `knip.jsonc` (`pnpm unused`), the same as this repository's own.
 
 ## How it works
 
@@ -245,7 +245,7 @@ Each company chooses the language of its documents: the first of `languages` in 
 pnpm install
 pnpm test        # the scripts, against brains built in a temporary folder
 pnpm typecheck
-pnpm lint        # ESLint, the same config a brain receives
+pnpm lint        # Oxlint, the same config a brain receives
 pnpm unused      # knip: files, exports and dependencies nothing uses
 ```
 

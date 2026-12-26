@@ -19,7 +19,8 @@ export const MANAGED_PATHS = [
 	// Managed so that a brain cannot shorten the wait before a new version without the check seeing it.
 	"pnpm-workspace.yaml",
 	"tsconfig.json",
-	"eslint.config.mjs",
+	"oxlint.config.ts",
+	"lint",
 	"knip.jsonc",
 	"CLAUDE.md",
 	".editorconfig",
@@ -32,7 +33,7 @@ export const MANAGED_PATHS = [
 ];
 
 /** Folders that hold only what the template delivered: a file of the brain's own there is an error. */
-const TEMPLATE_ONLY_FOLDERS = ["scripts/", "schemas/"];
+const TEMPLATE_ONLY_FOLDERS = ["scripts/", "schemas/", "lint/"];
 
 /**
  * Where another template, by the key of its record `.template-files.<key>.json`, may deliver inside

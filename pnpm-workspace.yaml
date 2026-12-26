@@ -3,3 +3,7 @@
 # default too, but only a written value is strict (https://pnpm.io/settings). pnpm does not read it
 # from `.npmrc`.
 minimumReleaseAge: 1440
+overrides:
+  # Never installed (`-`): Oxlint is the only linter. SonarJS runs inside it, and its package asks
+  # for eslint as a peer but only names it in its types.
+  eslint: "-"

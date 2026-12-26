@@ -13,22 +13,20 @@
 		"repo:sync": "node scripts/repo-sync.ts",
 		"access:sync": "node scripts/access-sync.ts",
 		"typecheck": "tsc",
-		"lint": "eslint .",
+		"lint": "oxlint",
 		"unused": "knip",
 		"format:check": "prettier --check ."
 	},
 	"devDependencies": {
+		"@oxlint/plugins": "1.99.0",
 		"@types/node": "^24.19.4",
 		"ajv": "8.20.0",
-		"eslint": "10.17.0",
-		"eslint-config-prettier": "10.1.9",
-		"eslint-plugin-promise": "7.3.0",
 		"eslint-plugin-sonarjs": "4.2.3",
-		"eslint-plugin-unicorn": "65.0.1",
 		"knip": "6.50.0",
+		"oxlint": "1.99.0",
+		"oxlint-tsgolint": "7.1.2000",
 		"prettier": "^3.10.1",
 		"typescript": "^6.0.3",
-		"typescript-eslint": "8.74.0",
 		"yaml": "2.9.1"
 	}
 }
