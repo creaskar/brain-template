@@ -1,5 +1,6 @@
 import { RuleTester } from "oxlint/plugins-dev";
 import { describe, it } from "vitest";
+import exceptionReasonRule from "../lint/exception-reason-rule.mjs";
 import ignoredResultRule from "../lint/ignored-result-rule.mjs";
 import misleadingSortRule from "../lint/misleading-sort-rule.mjs";
 import missingGroupRule from "../lint/missing-group-rule.mjs";
@@ -56,6 +57,17 @@ ruleTester.run("repo/no-selector-parameter", selectorParameterRule, {
 			code: "function save(isDraft: boolean) { if (isDraft) { keep(); } else { send(); } }",
 			errors: 1,
 		},
+	],
+});
+
+ruleTester.run("repo/require-exception-reason", exceptionReasonRule, {
+	valid: [
+		"// oxlint-disable-next-line no-var -- the page reads it as a global\nvar a = 1;",
+		"// An `oxlint-disable` needs its reason.",
+	],
+	invalid: [
+		{ code: "// oxlint-disable-next-line no-var\nvar a = 1;", errors: 1 },
+		{ code: "/* oxlint-disable no-var -- */\nvar a = 1;", errors: 1 },
 	],
 });
 

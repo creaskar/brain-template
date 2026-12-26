@@ -155,6 +155,7 @@ export default defineConfig({
 		"repo/no-misleading-sort": "error",
 		"repo/no-missing-group": "error",
 		"repo/no-selector-parameter": "error",
+		"repo/require-exception-reason": "error",
 	},
 	overrides: [
 		{

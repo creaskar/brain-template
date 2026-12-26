@@ -1,4 +1,5 @@
 // @ts-check
+import exceptionReasonRule from "./exception-reason-rule.mjs";
 import ignoredResultRule from "./ignored-result-rule.mjs";
 import misleadingSortRule from "./misleading-sort-rule.mjs";
 import missingGroupRule from "./missing-group-rule.mjs";
@@ -16,6 +17,7 @@ const repoPlugin = {
 		"no-misleading-sort": misleadingSortRule,
 		"no-missing-group": missingGroupRule,
 		"no-selector-parameter": selectorParameterRule,
+		"require-exception-reason": exceptionReasonRule,
 	},
 };
 
