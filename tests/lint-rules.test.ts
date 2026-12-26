@@ -81,12 +81,16 @@ const options = KNOWN_MISTAKES;
 
 ruleTester.run("repo/no-known-mistake", syntaxRule, {
 	valid: [
+		{ code: "let name; let other = null;", options },
+		{ code: 'import path, { join } from "node:path";', options },
 		{ code: "text.indexOf(a) > -1;", options },
 		{ code: "list.reduce(add, 0);", options },
 		{ code: "await expect(async () => load()).rejects.toThrow();", options },
 	],
 	invalid: [
 		{ code: 'import "core-js/stable";', options, errors: 1 },
+		{ code: 'import { default as path } from "node:path";', options, errors: 1 },
+		{ code: "let name = undefined;", options, errors: 1 },
 		{ code: "text.indexOf(a) > 0;", options, errors: 1 },
 		{ code: "list.reduce(add);", options, errors: 1 },
 		{ code: "expect(async () => load()).toThrow();", options, errors: 1 },

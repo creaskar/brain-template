@@ -143,10 +143,23 @@ export const SONAR_RULES_WITHOUT_TYPES = /** @type {const} */ ({
 });
 
 /**
- * What a selector finds, for `repo/no-known-mistake`: a part of those rules, and the rule of Sonar
- * way that Oxlint does not have, `unicorn/no-unnecessary-polyfills`.
+ * What a selector finds, for `repo/no-known-mistake`: a part of those rules, and the three of Sonar
+ * way that Oxlint does not have (`no-undef-init`, `unicorn/no-named-default` and
+ * `unicorn/no-unnecessary-polyfills`). Of the other two it lacks, `no-octal` and `no-octal-escape`,
+ * nothing is lost: an ES module with one does not parse.
  */
 export const KNOWN_MISTAKES = [
+	{
+		// S6645
+		selector:
+			"VariableDeclaration[kind='let'] > VariableDeclarator[init.type='Identifier'][init.name='undefined']",
+		message: "A `let` starts as `undefined`: drop the initial value.",
+	},
+	{
+		// S7734
+		selector: "ImportSpecifier[imported.name='default']",
+		message: "Import the default by its own name: `import name from`.",
+	},
 	{
 		// S7742
 		selector:

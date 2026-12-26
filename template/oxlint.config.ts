@@ -72,6 +72,7 @@ const TYPE_AWARE_RULES = [
 	"typescript/no-duplicate-type-constituents",
 	"typescript/no-floating-promises",
 	"typescript/no-for-in-array",
+	"typescript/no-generated-empty-object-type",
 	"typescript/no-implied-eval",
 	"typescript/no-meaningless-void-operator",
 	"typescript/no-misused-promises",
@@ -88,6 +89,8 @@ const TYPE_AWARE_RULES = [
 	"typescript/no-unsafe-argument",
 	"typescript/no-unsafe-assignment",
 	"typescript/no-unsafe-call",
+	"typescript/no-unsafe-class-instance-assignment",
+	"typescript/no-unsafe-enum-assignment",
 	"typescript/no-unsafe-enum-comparison",
 	"typescript/no-unsafe-member-access",
 	"typescript/no-unsafe-return",
@@ -125,7 +128,10 @@ export default defineConfig({
 		// One way to write an exception: `oxlint-disable-next-line <rule> -- <reason>`.
 		respectEslintDisableDirectives: false,
 	},
-	ignorePatterns: ["**/node_modules/**"],
+	ignorePatterns: [
+		// The packages, also those installed in a subfolder.
+		"**/node_modules/**",
+	],
 	rules: {
 		...buildSonarWayRules(),
 		...listAsErrors(FILE_RULES),
