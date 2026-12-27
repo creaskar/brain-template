@@ -183,7 +183,7 @@ gh auth login
 
 The first hour with a new brain, from what the company already has to an agent that answers with it. The `/brain-*` commands are for Claude Code; any other agent can follow the same files in `.claude/commands/`.
 
-1. **Drop in what you already have.** Notes, the pitch, a wiki export, a meeting summary: copies of the files in `inbox/`, raw.
+1. **Drop in what you already have.** Notes, the pitch, a wiki export, a meeting summary: copies of the files in `inbox/`, raw. Git ignores them, but your AI agent reads them, so their text reaches its provider.
 2. **Import it.** `/brain-import` first writes a list of every fact, with what goes in, what is a question and what stays out, and waits for your yes. Then it writes the approved ones as `draft` pages, `pnpm check:import` compares them with the list, and the copies are deleted only when you say the brain is right. It also reads another brain that already holds the company's knowledge. From then on, for a note or a meeting, `/brain-ingest` does it in one go.
 3. **Review and confirm.** Answer `inbox/questions.md`, read the drafts and turn what is right into `status: active`: a decision only when a person approves it, a fact once it is checked against its source. What nobody knows yet stays a `draft`, with its question in `inbox/questions.md`.
 4. **List your products** in `20-product/catalog.yaml`, each with its status (`idea` to `live`). `pnpm generate` builds the table and the dependency diagram from it.
