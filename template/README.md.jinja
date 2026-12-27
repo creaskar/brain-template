@@ -31,7 +31,10 @@ Each folder declares in [`brain.config.yaml`](brain.config.yaml) the most open v
 
 ```mermaid
 flowchart LR
-    I["inbox/"] -- "/brain-ingest" --> B[("Brain")]
+    I["inbox/"] -- "/brain-ingest<br/>a note, a meeting" --> B[("Brain")]
+    I -- "/brain-import<br/>what already exists" --> Q["List of facts"]
+    O["Another brain<br/>that has the company"] -- "/brain-import<br/>only reads it" --> Q
+    Q -- "a person approves" --> B
     B --> P["People<br/>read it on GitHub"]
     B --> A["AI agents<br/>start at llms.txt"]
     B -- "files they reuse" --> R["Repositories"]
@@ -70,7 +73,7 @@ pnpm lint       # Oxlint on the scripts; CI runs it with pnpm unused, the script
 ## Conventions
 
 - **One fact, one place:** other documents link to it, they never copy it.
-- **Current facts, not conversations:** raw material enters through `inbox/` and gets distilled.
+- **Current facts, not conversations:** raw material enters through `inbox/` and only its facts reach a document.
 - **Documents in the brain's main language**, the first of `languages` in [`brain.config.yaml`](brain.config.yaml). `AGENTS.md`, `CLAUDE.md`, and folder, file and key names stay in English, so the agents and the scripts work the same in every brain.
 - **Frontmatter on every document**, validated against [`schemas/frontmatter.schema.json`](schemas/frontmatter.schema.json).
 - **Never** secrets, credentials or personal data.
