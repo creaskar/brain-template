@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { getPrimaryLanguage, type BrainConfig } from "./config.ts";
 import { resolveText, type Catalog } from "./catalog.ts";
 import { toLanguagePath, type BrainDoc } from "./docs.ts";
-import { splitFrontmatter } from "./markdown.ts";
+import { EXPENSES_BLOCKS, EXPENSES_FILE, findExpenses } from "./expenses.ts";
+import { escapeCell, splitFrontmatter } from "./markdown.ts";
 
 export interface GeneratedFile {
 	rel: string;
@@ -114,10 +115,6 @@ export function buildLlmsTxt(config: BrainConfig, docs: readonly BrainDoc[]): st
 	return `${lines.join("\n")}\n`;
 }
 
-function escapeCell(text: string): string {
-	return text.replaceAll("|", String.raw`\|`).replaceAll("\n", " ");
-}
-
 // Mermaid does not accept hyphens in a node id.
 function toNodeId(slug: string): string {
 	return slug.replaceAll("-", "_");
@@ -191,6 +188,11 @@ export function setGeneratedBlock(source: string, name: string, content: string)
 	return source.slice(0, from) + block + source.slice(to + end.length);
 }
 
+/** Whether a page asks for a block: its marker is alone on its line, and not quoted in a sentence. */
+function hasGeneratedBlock(source: string, name: string): boolean {
+	return source.split(/\r?\n/).includes(`<!-- generated:${name}:start -->`);
+}
+
 export const PRODUCTS_README = "20-product/README.md";
 
 /** Every file the generator writes, with the content it must have, and what stops it. */
@@ -214,6 +216,48 @@ export function listGeneratedFiles(
 		);
 		if (content === null) errors.push(`${rel}: the generated:catalog markers are missing`);
 		else files.push({ rel, content });
+	}
+	const pages = fillExpensesPages(root, docs, files);
+	return {
+		files: [
+			...files.filter(({ rel }) => !pages.files.some((page) => page.rel === rel)),
+			...pages.files,
+		],
+		errors: [...errors, ...pages.errors],
+	};
+}
+
+/**
+ * The pages that ask for a table of `expenses.json`, with it inside. Any page of the brain can ask,
+ * also one that already has another generated block.
+ */
+function fillExpensesPages(
+	root: string,
+	docs: readonly BrainDoc[],
+	written: readonly GeneratedFile[],
+): { files: GeneratedFile[]; errors: string[] } {
+	const files: GeneratedFile[] = [];
+	const errors: string[] = [];
+	const expenses = findExpenses(root);
+	for (const doc of docs) {
+		const asked = Object.keys(EXPENSES_BLOCKS).filter((name) =>
+			hasGeneratedBlock(doc.source, name),
+		);
+		if (asked.length === 0) continue;
+		if (!expenses) {
+			errors.push(
+				`${doc.rel}: its generated:${asked[0] ?? ""} table needs a valid ${EXPENSES_FILE}`,
+			);
+			continue;
+		}
+		let content =
+			written.find(({ rel }) => rel === doc.rel)?.content ?? doc.source.replaceAll("\r\n", "\n");
+		for (const name of asked) {
+			const filled = setGeneratedBlock(content, name, EXPENSES_BLOCKS[name]?.(expenses) ?? "");
+			if (filled === null) errors.push(`${doc.rel}: the end of generated:${name} is missing`);
+			else content = filled;
+		}
+		files.push({ rel: doc.rel, content });
 	}
 	return { files, errors };
 }

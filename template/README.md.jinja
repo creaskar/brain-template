@@ -58,8 +58,8 @@ It needs Node.js 24 or later and pnpm, on Windows, macOS or Linux ([how to insta
 
 ```bash
 pnpm install
-pnpm generate   # writes llms.txt and the product table
-pnpm check      # frontmatter, links, catalog and generated files
+pnpm generate   # writes llms.txt, the product table and the tables of 50-operations/expenses.json
+pnpm check      # frontmatter, links, catalog, expenses and generated files
 pnpm review     # drafts, reviews past their review_by, active documents citing a deprecated one, and products with a repo still in idea or planned
 pnpm repo:sync  # the repository's description and topics on GitHub, from brain.config.yaml
 pnpm access:sync --check  # the organization's teams, members, roles and owners against 00-company/access.yaml

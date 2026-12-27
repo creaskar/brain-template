@@ -1,6 +1,6 @@
 // Writes what comes from the brain data: `llms.txt` from the frontmatter, the product table and
-// diagram from `catalog.yaml`, and what each extension generates (`lib/extensions.ts`). What it
-// writes is never edited by hand.
+// diagram from `catalog.yaml`, the tables of `expenses.json` in the pages that ask for them, and what
+// each extension generates (`lib/extensions.ts`). What it writes is never edited by hand.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { readBrainConfig } from "./lib/config.ts";

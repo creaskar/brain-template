@@ -1,0 +1,140 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "expenses.schema.json",
+	"title": "What the company pays",
+	"description": "Every service the company pays for or uses for free, with when it is charged, its limit and what each month cost. The tables of the pages come from it, and an application of the team can read it. Every figure says the day it was read, and one nobody read is left out: never a zero.",
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["currency", "services"],
+	"properties": {
+		"$comment": { "type": "string" },
+		"currency": {
+			"description": "ISO 4217 code of every amount.",
+			"type": "string",
+			"pattern": "^[A-Z]{3}$"
+		},
+		"services": {
+			"type": "array",
+			"items": { "$ref": "#/$defs/service" }
+		}
+	},
+	"$defs": {
+		"amount": { "type": "number", "minimum": 0 },
+		"day": { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$" },
+		"service": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["id", "name", "kind", "billing"],
+			"properties": {
+				"id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+				"name": { "type": "string", "minLength": 1, "maxLength": 40 },
+				"kind": {
+					"description": "What it is for, so an application can say it in the reader's language.",
+					"enum": [
+						"agents",
+						"checks",
+						"code",
+						"database",
+						"domains",
+						"email",
+						"errors",
+						"hosting",
+						"monitoring",
+						"payments",
+						"other"
+					]
+				},
+				"billing": {
+					"description": "flat: the same every month. use: what was used. yearly: once a year. free: nothing.",
+					"enum": ["flat", "use", "yearly", "free"]
+				},
+				"charge_day": {
+					"description": "The day of the month it is charged: a number, or `last`.",
+					"oneOf": [{ "type": "integer", "minimum": 1, "maximum": 31 }, { "const": "last" }]
+				},
+				"next_charge": {
+					"description": "The day a yearly service is charged next.",
+					"$ref": "#/$defs/day"
+				},
+				"price": {
+					"description": "What a flat service costs a month, or a yearly one a year. It is good from the month of `noted_on` on: whoever changes it writes in `months` what the ones before cost.",
+					"type": "object",
+					"additionalProperties": false,
+					"required": ["amount", "noted_on"],
+					"properties": {
+						"amount": { "$ref": "#/$defs/amount" },
+						"noted_on": { "$ref": "#/$defs/day" }
+					}
+				},
+				"note": {
+					"description": "What the figure leaves out, in a few words.",
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 80
+				},
+				"limit": {
+					"description": "The most it can cost in a month.",
+					"type": "object",
+					"additionalProperties": false,
+					"required": ["amount", "stops", "noted_on"],
+					"properties": {
+						"amount": { "$ref": "#/$defs/amount" },
+						"stops": {
+							"description": "Whether the service stops when it is reached. If not, it only warns.",
+							"type": "boolean"
+						},
+						"noted_on": { "$ref": "#/$defs/day" }
+					}
+				},
+				"months": {
+					"description": "What it cost in each month: the month of the use when the provider bills by calendar month, and the month of the charge when it does not.",
+					"type": "array",
+					"items": {
+						"type": "object",
+						"additionalProperties": false,
+						"required": ["month", "amount", "noted_on"],
+						"properties": {
+							"month": { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])$" },
+							"amount": { "$ref": "#/$defs/amount" },
+							"noted_on": { "$ref": "#/$defs/day" }
+						}
+					}
+				},
+				"github_organization": {
+					"description": "Only of GitHub Actions: the organization whose spending and limit GitHub itself can tell.",
+					"type": "string",
+					"pattern": "^[A-Za-z0-9](-?[A-Za-z0-9])*$"
+				}
+			},
+			"allOf": [
+				{
+					"if": { "properties": { "billing": { "const": "flat" } } },
+					"then": { "required": ["price", "charge_day"] }
+				},
+				{
+					"if": { "properties": { "billing": { "const": "use" } } },
+					"then": { "required": ["charge_day", "months"], "properties": { "price": false } }
+				},
+				{
+					"if": { "properties": { "billing": { "const": "yearly" } } },
+					"then": {
+						"required": ["next_charge"],
+						"properties": { "months": false, "charge_day": false }
+					}
+				},
+				{
+					"if": { "properties": { "billing": { "const": "free" } } },
+					"then": {
+						"properties": {
+							"price": false,
+							"months": false,
+							"charge_day": false,
+							"next_charge": false,
+							"limit": false
+						}
+					}
+				}
+			]
+		}
+	}
+}

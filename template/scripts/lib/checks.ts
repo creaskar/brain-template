@@ -12,6 +12,7 @@ import {
 import { listAccessFileErrors } from "./access.ts";
 import { listContractErrors } from "./contracts.ts";
 import { buildLanguageSelector, readBrainDocs, toLanguagePath, type BrainDoc } from "./docs.ts";
+import { listExpensesErrors } from "./expenses.ts";
 import { listGeneratedFiles } from "./generated.ts";
 import { extractLinks, findFirstLine, isLocalLink, splitFrontmatter } from "./markdown.ts";
 import { listQuestionErrors } from "./questions.ts";
@@ -345,6 +346,7 @@ export function runChecks(root: string): CheckResult[] {
 		},
 		{ name: "contracts", errors: listContractErrors(root) },
 		{ name: "access", errors: listAccessFileErrors(root) },
+		{ name: "expenses", errors: listExpensesErrors(root) },
 		{ name: "questions", errors: listQuestionErrors(root) },
 		{ name: "template", errors: listTemplateFileErrors(root) },
 	];

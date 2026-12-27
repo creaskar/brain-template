@@ -46,13 +46,14 @@ brain/
 ├── 30-architecture/      # how products and repositories fit together
 ├── 40-engineering/       # conventions shared by every repository
 ├── 50-operations/        # how the company runs its systems and its day to day
+│   └── expenses.json     # what the company pays; the tables of the pages come from it (optional)
 ├── 60-clients/           # one folder per client (optional)
 ├── 70-decisions/         # numbered decision records (ADR)
 ├── inbox/
 │   └── questions.md      # what the brain does not know yet
 ├── _generated/           # what each repository says about itself, written by automation
 ├── lint/                 # the lint rules Oxlint does not bring, for the scripts
-├── schemas/              # JSON Schema of the configuration, the frontmatter, the catalog and the contracts
+├── schemas/              # JSON Schema of the configuration, the frontmatter and each data file
 ├── scripts/              # pnpm check, generate, review and repo:sync, in TypeScript
 ├── .claude/commands/     # /brain-ingest, /brain-adr, /brain-review and /brain-ask
 ├── .github/              # CI (consistency, types, format and gitleaks) and CODEOWNERS

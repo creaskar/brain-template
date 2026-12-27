@@ -14,6 +14,11 @@ export function splitFrontmatter(source: string): MarkdownParts {
 	return { frontmatter: parse(match[1] ?? "") ?? {}, body: text.slice(match[0].length) };
 }
 
+/** A text as it goes inside a cell of a table. */
+export function escapeCell(text: string): string {
+	return text.replaceAll("|", String.raw`\|`).replaceAll("\n", " ");
+}
+
 /** The first line of the body that is not empty: where the language selector goes. */
 export function findFirstLine(body: string): string | null {
 	return body.split("\n").find((line) => line.trim() !== "") ?? null;
