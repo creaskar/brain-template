@@ -18,13 +18,15 @@ Without `inbox/import.yaml`, read all the material and write that file. Create n
   - `move`: it is about this company, and it is current.
   - `ask`: two texts contradict each other, or nobody has decided it. It goes to `inbox/questions.md`.
   - `leave`: a secret, personal data, another company's information, something the owner of the other brain keeps for itself, or something out of date.
+- **`owner_only: true`** on each item that comes from another brain and is not this company's to read: its owner's prices, margins, servers and opinions, or another client. When in doubt, mark it: the owner of that brain takes the mark away.
 - **`find`** (for `move` and `ask`): short texts that the page in `to` will contain word for word, such as a figure or a name.
 - **`never`** (for `leave`): short texts that must not appear anywhere in this brain. Choose ones that only the discarded fact has.
 - **`fact` never repeats a secret or personal data:** it says what it is. The value goes only in `never`, because this file stays on this machine and git ignores it.
 
 ```yaml
 base: 1a2b3c4 # the last commit before the import
-approved_by: "" # the role of the person who approves; only they fill it in
+owner_approved_by: "" # only with another brain: the role of who says yes for its owner
+approved_by: "" # the role of who says yes for this company
 items:
   - id: 1
     from: [inbox/how-we-work.md] # every file it comes from
@@ -38,16 +40,28 @@ items:
     decision: leave
     reason: personal data
     never: ["555 0100"]
+  - id: 3
+    from: [../other-brain/60-clients/this-company.md]
+    fact: What the agency charges.
+    decision: leave
+    reason: the agency keeps it for itself
+    owner_only: true
+    never: ["90 EUR an hour"]
 ```
 
-Show the person a table with the number, the fact, the decision, where it goes and the reason, without the `never` column. If some of it comes from another brain, say that its owner looks at the list first. Ask them to approve it or to say which numbers change, and stop.
+Then ask for each yes with a table: the number, the fact, the decision, where it goes and the reason. It never has the `never` texts. Each yes is of a different party, even when one person speaks for both:
+
+1. **The owner of the other brain,** only if an item comes from one. Show all the items and which ones are `owner_only`, ask whether something else is theirs, and stop. With their yes, write their role in `owner_approved_by`.
+2. **This company.** Show the items without the `owner_only` ones, and say only that the owner of the other brain keeps some for itself. Ask them to approve it or to say which numbers change, and stop. Never give them `import.yaml`: it holds what is not theirs.
+
+An item that changes after the owner's yes, and comes from their brain, needs it again.
 
 ## 2. Copy what was approved, and stop
 
-Only once the person has approved the list in this conversation. Write their role in `approved_by`.
+Only once this company has approved the list in this conversation; write their role in `approved_by`. If an item comes from another brain and `owner_approved_by` is empty, stop and ask for that yes first.
 
 1. Write each `move` item in its page, following `AGENTS.md`: one fact in one place, full frontmatter, `status: draft` and `source: agent`. Write the text again; never bring commits or whole files from another brain.
-2. Write each `ask` item in `inbox/questions.md`, with both texts and the document affected.
+2. Write each `ask` item in `inbox/questions.md`, with both texts and in the form that `inbox/README.md` gives.
 3. Add nothing that is not on the list. Something you missed is a new item, and the person approves it first.
 4. Run `pnpm generate`, `pnpm check` and `pnpm check:import`. Fix what they say and run them again.
 5. Read each new page next to the list, sentence by sentence: `pnpm check:import` finds a missing fact and a forbidden text, but not a sentence that nobody approved.
@@ -58,9 +72,10 @@ Show the result of the three commands and the pages created, and stop. Do not de
 
 Only when the person says the brain is right.
 
-1. On each page that the person has read and confirmed, set `status: active` and `source: human`. The others stay `draft`.
-2. Ask whether the originals are kept somewhere else, unless the person already said so: git ignores `inbox/`, so what is deleted there does not come back. Then delete the material from `inbox/` and `inbox/import.yaml`, by name, and make no other copy: it may carry secrets.
-3. Run `pnpm generate` and `pnpm check`.
-4. Remove nothing from another brain. List what can go from there, page by page, and what its owner keeps. Its owner decides it apart.
+1. On each page that the person has read and confirmed, set `status: active`. Set `source: human` too only if that person is one of the owners in `brain.config.yaml`. The others stay `draft`.
+2. If something came from another brain, write for its owner, before deleting the list, what can go from there: page by page, which facts moved and what stays. Without the `never` texts, and outside this brain: it is the owner's.
+3. Ask whether the originals are kept somewhere else, unless the person already said so: git ignores `inbox/`, so what is deleted there does not come back. Then delete the material from `inbox/` and `inbox/import.yaml`, by name, and make no other copy: it may carry secrets.
+4. Run `pnpm generate` and `pnpm check`.
+5. Remove nothing from another brain: its owner decides it apart.
 
-End with a list: documents created, open questions, and what was left out and why.
+End with a list for this company: documents created, open questions, and what was left out and why, without the `owner_only` items.
