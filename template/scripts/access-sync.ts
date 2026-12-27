@@ -10,8 +10,9 @@
 //          `{ "organization": "<name the person typed>", "digest": "<of the plan they saw>" }`.
 //
 // `--apply` never takes an access away: an access GitHub has and the file does not, or a role
-// higher than the file's, stays as an `extra` item without commands, for a person to decide. It is
-// run by a person who owns the organization, never by an agent.
+// higher than the file's, stays as an `extra` item without commands, for a person to decide. Only
+// from a team it has just created does it take out whoever runs it, whom GitHub adds on its own. It
+// is run by a person who owns the organization, never by an agent.
 import { createInterface } from "node:readline/promises";
 import { ACCESS_FILE, listAccessDrift, readAccessFile } from "./lib/access.ts";
 import { type ApplyConsole, applyAccessPlan } from "./lib/access-apply.ts";

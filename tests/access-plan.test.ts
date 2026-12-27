@@ -29,6 +29,7 @@ const wanted: OrganizationAccess = {
 function buildMatching(): PublishedOrganization {
 	return {
 		...structuredClone(wanted),
+		viewer: "director",
 		members: ["director", "dev"],
 		repositories: ["brain", "core"],
 		invitations: [],
@@ -40,6 +41,7 @@ function buildMatching(): PublishedOrganization {
 /** A new organization: only its owner, its repositories, and GitHub's defaults. */
 function buildEmpty(): PublishedOrganization {
 	return {
+		viewer: "Director",
 		settings: {
 			two_factor_required: false,
 			default_repository_permission: "read",
@@ -79,6 +81,7 @@ describe("buildAccessPlan", () => {
 			"team",
 			"team-member",
 			"team-repository",
+			"team-creator",
 			"outside-collaborator",
 		]);
 		const team = findItem(plan.items, "contributors");
@@ -100,6 +103,26 @@ describe("buildAccessPlan", () => {
 		expect(findItem(plan.items, "contributors/core").commands[0]?.args).toContain(
 			"permission=push",
 		);
+	});
+
+	it("takes whoever creates a team out of it, only if the file does not name them", () => {
+		const plan = buildAccessPlan("example", wanted, buildEmpty());
+		const creators = plan.items.filter((item) => item.kind === "team-creator");
+		expect(creators.map((item) => item.name)).toEqual(["contributors/director"]);
+		expect(creators[0]?.commands.map(({ args }) => args.join(" "))).toEqual([
+			"api -X DELETE orgs/example/teams/contributors/memberships/director",
+		]);
+	});
+
+	it("takes nobody out of a team that already exists", () => {
+		const published = buildEmpty();
+		published.teams.contributors = { members: ["director"], repositories: {} };
+		const plan = buildAccessPlan("example", wanted, published);
+		expect(plan.items.some((item) => item.kind === "team-creator")).toBe(false);
+		expect(findItem(plan.items, "team-member contributors/director")).toMatchObject({
+			kind: "extra",
+			commands: [],
+		});
 	});
 
 	it("never carries a command for an extra, and counts who would lose access", () => {
@@ -398,6 +421,7 @@ describe("toApiPermission", () => {
 
 // Saved answers of `gh api ... --jq`, by the path each call asks for.
 const SAVED: Record<string, string> = {
+	user: "director\n",
 	"orgs/example": JSON.stringify({
 		two_factor_required: true,
 		default_repository_permission: "none",
@@ -421,7 +445,7 @@ const SAVED: Record<string, string> = {
 };
 
 function readSaved(answers: Record<string, string>, args: string[]): string {
-	const path = args.find((arg) => arg.startsWith("orgs/") || arg.startsWith("repos/"));
+	const path = args.find((arg) => /^(?:orgs\/|repos\/|user$)/.test(arg));
 	const answer = path === undefined ? undefined : answers[path];
 	if (answer === undefined) throw new Error(`no saved answer for gh ${args.join(" ")}`);
 	return answer;

@@ -74,6 +74,7 @@ describe("ensureAccessFile", () => {
 	it("gives a plan that invites nobody and makes no owner", () => {
 		const { organization, ...wanted } = buildFirstAccess(INPUT);
 		const plan = buildAccessPlan(organization, wanted, {
+			viewer: "director",
 			settings: { ...wanted.settings, two_factor_required: false },
 			owners: ["director"],
 			teams: {},
@@ -86,6 +87,8 @@ describe("ensureAccessFile", () => {
 		});
 		const paths = plan.items.flatMap((item) => item.commands.map(({ args }) => args.join(" ")));
 		expect(paths.length).toBeGreaterThan(0);
-		expect(paths.filter((path) => /memberships|invitations|collaborators/.test(path))).toEqual([]);
+		expect(
+			paths.filter((path) => /PUT .*memberships|invitations|collaborators/.test(path)),
+		).toEqual([]);
 	});
 });

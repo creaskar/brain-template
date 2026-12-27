@@ -47,11 +47,11 @@ function runItems(
 			for (const left of items.slice(index + 1))
 				printError(`  not done  ${left.kind} ${left.name}`);
 			printError(
-				`Stopped: ${String(index)} added, ${String(items.length - index)} not. See what is left with --plan.`,
+				`Stopped: ${String(index)} done, ${String(items.length - index)} not. See what is left with --plan.`,
 			);
 			return false;
 		}
-		print(`  added  ${item.kind} ${item.name}`);
+		print(`  ${item.kind === "team-creator" ? "removed" : "added"}  ${item.kind} ${item.name}`);
 	}
 	return true;
 }

@@ -64,7 +64,7 @@ pnpm review     # drafts, reviews past their review_by, active documents citing 
 pnpm repo:sync  # the repository's description and topics on GitHub, from brain.config.yaml
 pnpm access:init --organization=<login> --repository=<name>  # the first 00-company/access.yaml, with you as the owner and the teams empty; it changes nothing on GitHub
 pnpm access:sync --check  # the organization's teams, members, roles and owners against 00-company/access.yaml
-pnpm access:sync --plan   # in JSON, what GitHub lacks and the commands that add it; --apply runs them once an owner types the organization's name, and never takes an access away
+pnpm access:sync --plan   # in JSON, what GitHub lacks and the commands that add it; --apply runs them once an owner types the organization's name, and never takes away an access that was there before
 pnpm lint       # Oxlint on the scripts; CI runs it with pnpm unused, the scripts' unused code
 ```
 
