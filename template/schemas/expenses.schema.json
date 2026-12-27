@@ -66,8 +66,12 @@
 						"noted_on": { "$ref": "#/$defs/day" }
 					}
 				},
+				"before_taxes": {
+					"description": "The taxes go on top of every figure of this service.",
+					"type": "boolean"
+				},
 				"note": {
-					"description": "What the figure leaves out, in a few words.",
+					"description": "Anything else about the figure, in a few words.",
 					"type": "string",
 					"minLength": 1,
 					"maxLength": 80
@@ -96,7 +100,11 @@
 						"properties": {
 							"month": { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])$" },
 							"amount": { "$ref": "#/$defs/amount" },
-							"noted_on": { "$ref": "#/$defs/day" }
+							"noted_on": { "$ref": "#/$defs/day" },
+							"projected": {
+								"description": "It is what the provider expects to charge, and not yet what it charged.",
+								"type": "boolean"
+							}
 						}
 					}
 				},

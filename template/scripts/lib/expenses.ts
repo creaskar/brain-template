@@ -13,6 +13,7 @@ interface Month {
 	month: string;
 	amount: number;
 	noted_on: string;
+	projected?: boolean;
 }
 
 export interface Service {
@@ -23,6 +24,7 @@ export interface Service {
 	charge_day?: number | "last";
 	next_charge?: string;
 	price?: { amount: number; noted_on: string };
+	before_taxes?: boolean;
 	note?: string;
 	limit?: { amount: number; stops: boolean; noted_on: string };
 	months?: Month[];
@@ -75,11 +77,12 @@ function findLastMonth(service: Service): Month | undefined {
 /** What it costs, and the day somebody read it. */
 function describeCost(service: Service): [string, string] {
 	if (service.billing === "free") return ["0", "-"];
+	const taxes = service.before_taxes ? ", plus taxes" : "";
+	if (service.price) return [`${String(service.price.amount)}${taxes}`, service.price.noted_on];
 	const last = findLastMonth(service);
-	if (last && !service.price) return [`${String(last.amount)} in ${last.month}`, last.noted_on];
-	return service.price
-		? [String(service.price.amount), service.price.noted_on]
-		: ["not noted", "-"];
+	if (!last) return ["not noted", "-"];
+	const projected = last.projected ? ", projected" : "";
+	return [`${String(last.amount)} in ${last.month}${projected}${taxes}`, last.noted_on];
 }
 
 function describeCharge({ billing, charge_day: day, next_charge: next }: Service): string {

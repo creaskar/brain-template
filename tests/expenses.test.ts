@@ -30,7 +30,8 @@ const AGENTS = {
 	price: { amount: 100, noted_on: "2026-01-02" },
 	// What it cost before its price changed: the table says the price of today.
 	months: [{ month: "2025-12", amount: 20, noted_on: "2026-01-02" }],
-	note: "plus taxes",
+	before_taxes: true,
+	note: "one seat",
 };
 const CHECKS = {
 	id: "checks",
@@ -40,7 +41,7 @@ const CHECKS = {
 	charge_day: 1,
 	limit: { amount: 40, stops: true, noted_on: "2026-01-03" },
 	months: [
-		{ month: "2026-02", amount: 12.5, noted_on: "2026-02-20" },
+		{ month: "2026-02", amount: 12.5, noted_on: "2026-02-20", projected: true },
 		{ month: "2026-01", amount: 30, noted_on: "2026-02-01" },
 	],
 };
@@ -80,9 +81,13 @@ describe("the tables of the expenses", () => {
 		writeGenerated(root);
 		const page = readFileSync(join(root, PAGE), "utf8");
 		expect(page).toContain("| Service | USD | Charged | Read on | Note |");
-		expect(page).toContain("| Agents | 100 | day 30 of the month | 2026-01-02 | plus taxes |");
+		expect(page).toContain(
+			"| Agents | 100, plus taxes | day 30 of the month | 2026-01-02 | one seat |",
+		);
 		// The latest month, whatever the order they are written in.
-		expect(page).toContain("| Checks | 12.5 in 2026-02 | day 1 of the month | 2026-02-20 | - |");
+		expect(page).toContain(
+			"| Checks | 12.5 in 2026-02, projected | day 1 of the month | 2026-02-20 | - |",
+		);
 		// What nobody read is never a zero.
 		expect(page).toContain("| Hosting | not noted | the last day of the month | - | - |");
 		expect(page).toContain("| Domains | not noted | once a year, next on 2026-07-31 | - | - |");
