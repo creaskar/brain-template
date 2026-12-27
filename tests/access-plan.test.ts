@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { OrganizationAccess } from "../template/scripts/lib/access.ts";
 import { listAccessDrift } from "../template/scripts/lib/access.ts";
-import { type GhRunner, readPublishedAccess } from "../template/scripts/lib/access-github.ts";
+import { readPublishedAccess } from "../template/scripts/lib/access-github.ts";
 import {
 	type AccessPlanItem,
 	type PublishedOrganization,
@@ -9,6 +9,7 @@ import {
 	listMissingItems,
 	toApiPermission,
 } from "../template/scripts/lib/access-plan.ts";
+import type { GhRunner } from "../template/scripts/lib/gh.ts";
 
 const wanted: OrganizationAccess = {
 	settings: {

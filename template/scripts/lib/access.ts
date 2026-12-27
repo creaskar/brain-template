@@ -43,6 +43,11 @@ export function listAccessFileErrors(root: string): string[] {
 	} catch (error) {
 		return [`${ACCESS_FILE}: ${(error as Error).message}`];
 	}
+	return listAccessErrors(root, data);
+}
+
+/** The errors of what `access.yaml` says or is about to say, against the brain's schema. */
+export function listAccessErrors(root: string, data: unknown): string[] {
 	const errors = listSchemaErrors(root, "access", data);
 	if (errors.length === 0) errors.push(...listRepeatedNames(data as AccessFile));
 	return errors.map((error) => `${ACCESS_FILE}: ${error}`);

@@ -2,8 +2,9 @@
 // reads the organization again to say what is left. `gh`, the question and the output come in as
 // arguments, so the tests run it whole without touching an organization.
 import { ACCESS_FILE, type OrganizationAccess } from "./access.ts";
-import { type GhRunner, readPublishedAccess } from "./access-github.ts";
+import { readPublishedAccess } from "./access-github.ts";
 import { type AccessPlan, buildAccessPlan, listMissingItems } from "./access-plan.ts";
+import type { GhRunner } from "./gh.ts";
 
 export interface ApplyConsole {
 	/** What the person typed, or `null` without a terminal to ask in. */

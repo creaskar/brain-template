@@ -1,8 +1,8 @@
 // Sets the repo description, website and topics on GitHub to what `brain.config.yaml` says.
 // With `--check` it only compares, and exits with an error if they differ. It uses `gh` with the
 // session of whoever runs it, on the repo of this folder's `origin` remote.
-import { execFileSync } from "node:child_process";
 import { readBrainConfig } from "./lib/config.ts";
+import { buildGhRunner } from "./lib/gh.ts";
 import {
 	REPO_VIEW_FIELDS,
 	buildRepoEditArgs,
@@ -10,18 +10,9 @@ import {
 	parsePublishedRepository,
 } from "./lib/repository.ts";
 
-function runGh(args: string[]): string {
-	try {
-		return execFileSync("gh", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-	} catch (error) {
-		const detail = (error as { stderr?: string }).stderr?.trim() || (error as Error).message;
-		console.error(`gh ${args.slice(0, 2).join(" ")} failed: ${detail}`);
-		console.error(
-			"Install the GitHub CLI, run `gh auth login` and push this brain to GitHub first.",
-		);
-		process.exit(1);
-	}
-}
+const runGh = buildGhRunner(
+	"Install the GitHub CLI, run `gh auth login` and push this brain to GitHub first.",
+);
 
 const checkOnly = process.argv.includes("--check");
 const wanted = readBrainConfig(process.cwd()).repository;

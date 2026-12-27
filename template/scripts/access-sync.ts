@@ -9,27 +9,14 @@
 // `--apply` never takes an access away: an access GitHub has and the file does not, or a role
 // higher than the file's, stays as an `extra` item without commands, for a person to decide. It is
 // run by a person who owns the organization, never by an agent.
-import { execFileSync } from "node:child_process";
 import { createInterface } from "node:readline/promises";
 import { ACCESS_FILE, listAccessDrift, readAccessFile } from "./lib/access.ts";
 import { applyAccessPlan } from "./lib/access-apply.ts";
-import { type GhRunner, readPublishedAccess } from "./lib/access-github.ts";
+import { readPublishedAccess } from "./lib/access-github.ts";
 import { buildAccessPlan } from "./lib/access-plan.ts";
+import { buildGhRunner } from "./lib/gh.ts";
 
-function exitGhFailure(args: string[], error: unknown): never {
-	const detail = (error as { stderr?: string }).stderr?.trim() || (error as Error).message;
-	console.error(`gh ${args.slice(0, 4).join(" ")} failed: ${detail}`);
-	console.error("Run it with `gh auth login` as an owner of the organization.");
-	process.exit(1);
-}
-
-const runGh: GhRunner = (args) => {
-	try {
-		return execFileSync("gh", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-	} catch (error) {
-		return exitGhFailure(args, error);
-	}
-};
+const runGh = buildGhRunner("Run it with `gh auth login` as an owner of the organization.");
 
 async function askOrganization(organization: string): Promise<string | null> {
 	if (!process.stdin.isTTY) return null;
