@@ -1,7 +1,8 @@
 // What `access.yaml` still needs on GitHub, as the items `pnpm access:sync --plan` prints and
 // `--apply` runs. It only ever adds: an access GitHub has and the file does not, or a role higher
 // than the file's, is an `extra` item with no command, because taking an access away is a person's
-// decision. Each item says whether it is present and which `gh` commands would add it.
+// decision. The only one it undoes is its own: whoever creates a team leaves it, unless the file names
+// them. Each item says whether it is present and which `gh` commands would add it.
 import {
 	ACCESS_FILE,
 	type OrganizationAccess,
@@ -45,6 +46,8 @@ export interface EmailInvitation {
 
 /** What GitHub has today, with what the plan needs besides the comparison of `--check`. */
 export interface PublishedOrganization extends OrganizationAccess {
+	/** The login of the `gh` session, whom GitHub adds to every team it creates. */
+	viewer: string;
 	/** Every member of the organization, the owners included. */
 	members: string[];
 	repositories: string[];
@@ -62,6 +65,7 @@ export type AccessItemKind =
 	| "settings"
 	| "owner"
 	| "team"
+	| "team-creator"
 	| "team-member"
 	| "invitation"
 	| "team-repository"
@@ -382,15 +386,25 @@ function listTeamItems(
 	const items: AccessPlanItem[] = [];
 	for (const [slug, team] of Object.entries(wanted.teams)) {
 		const exists = slug in published.teams;
+		const creator = published.viewer;
 		items.push(
-			buildItem(
-				"team",
-				slug,
-				exists,
-				[ghApi("POST", `orgs/${organization}/teams`, { name: slug, privacy: "closed" })],
-				// https://docs.github.com/en/rest/teams/teams#create-a-team
-				exists ? {} : { note: "GitHub makes whoever creates it a maintainer of the team" },
-			),
+			buildItem("team", slug, exists, [
+				ghApi("POST", `orgs/${organization}/teams`, { name: slug, privacy: "closed" }),
+			]),
+			// GitHub makes whoever creates a team a maintainer of it, asked or not
+			// (https://docs.github.com/en/rest/teams/teams#create-a-team). Only for a team this plan
+			// creates: in one that exists, a member the file lacks is a person's decision.
+			...(exists || team.members.includes(creator)
+				? []
+				: [
+						buildItem(
+							"team-creator",
+							`${slug}/${creator}`,
+							false,
+							[ghApi("DELETE", `orgs/${organization}/teams/${slug}/memberships/${creator}`)],
+							{ note: "taken out of the new team: GitHub adds whoever creates it" },
+						),
+					]),
 			...listTeamMemberItems(organization, slug, team.members, wanted.owners, published),
 			...listRoleItems(
 				"team-repository",
@@ -519,6 +533,7 @@ function normalizePublished(published: PublishedOrganization): PublishedOrganiza
 	return {
 		...published,
 		...normalizeNames(published),
+		viewer: lower(published.viewer),
 		members: published.members.map((login) => lower(login)),
 		repositories: published.repositories.map((repository) => lower(repository)),
 		invitations: published.invitations.map((invite) => ({

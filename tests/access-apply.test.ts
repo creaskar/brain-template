@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { AccessFile } from "../template/scripts/lib/access.ts";
+import { type AccessFile, listAccessDrift } from "../template/scripts/lib/access.ts";
 import { applyAccessPlan } from "../template/scripts/lib/access-apply.ts";
 import {
 	type PlanConfirmation,
 	computePlanDigest,
 } from "../template/scripts/lib/access-confirm.ts";
+import { readPublishedAccess } from "../template/scripts/lib/access-github.ts";
+import { buildFirstAccess } from "../template/scripts/lib/access-init.ts";
+import type { GhRunner } from "../template/scripts/lib/gh.ts";
 
 const wanted: AccessFile = {
 	organization: "example",
@@ -21,6 +24,7 @@ const wanted: AccessFile = {
 /** An organization with its owner, one repository and no team, as `gh api ... --jq` answers. */
 function buildAnswers(basePermission = "none"): Record<string, string> {
 	return {
+		user: "director\n",
 		"orgs/example": JSON.stringify({
 			...wanted.settings,
 			default_repository_permission: basePermission,
@@ -46,6 +50,7 @@ const APPLIED = {
 
 const COMMANDS = [
 	"POST orgs/example/teams",
+	"DELETE orgs/example/teams/contributors/memberships/director",
 	"PUT orgs/example/teams/contributors/memberships/dev",
 	"PUT orgs/example/teams/contributors/repos/example/core",
 ];
@@ -62,6 +67,17 @@ interface RunOptions {
 	whileAsking?: (state: { file: AccessFile; answers: Record<string, string> }) => void;
 	/** The command that `gh` rejects, by its place. */
 	failing?: number;
+	/** Changes GitHub's answers with each command that runs. */
+	write?: (method?: string, path?: string, fields?: string[]) => void;
+}
+
+/** Answers a read of `gh api` from the saved ones, by its path. */
+function buildReader(answers: Record<string, string>): GhRunner {
+	return (args) => {
+		const answer = answers[args.find((arg) => /^(?:orgs\/|repos\/|user$)/.test(arg)) ?? ""];
+		if (answer === undefined) throw new Error(`no saved answer for gh ${args.join(" ")}`);
+		return answer;
+	};
 }
 
 /** Runs `--apply` whole; the reads change to `applied` once the last command has run. */
@@ -76,12 +92,11 @@ async function run(options: RunOptions) {
 			if (args[1] === "-X") {
 				if (written.length === options.failing) throw new Error("gh failed: 403");
 				written.push(args);
+				options.write?.(args[2], args[3], args.slice(4));
 				if (written.length === COMMANDS.length) Object.assign(answers, options.applied);
 				return "";
 			}
-			const answer = answers[args.find((arg) => /^(orgs|repos)\//.test(arg)) ?? ""];
-			if (answer === undefined) throw new Error(`no saved answer for gh ${args.join(" ")}`);
-			return answer;
+			return buildReader(answers)(args);
 		},
 		{
 			askConfirmation: (plan): Promise<PlanConfirmation | null> => {
@@ -157,17 +172,56 @@ describe("applyAccessPlan", () => {
 		const { complete, commands, output } = await run({ typed: "example", failing: 1 });
 		expect(complete).toBe(false);
 		expect(commands).toEqual(COMMANDS.slice(0, 1));
-		expect(output).toMatch(/ {2}added {2}team contributors\n {2}failed {2}team-member .*403/);
+		expect(output).toMatch(/ {2}added {2}team contributors\n {2}failed {2}team-creator .*403/);
+		expect(output).toContain("  not done  team-member contributors/dev");
 		expect(output).toContain("  not done  team-repository");
-		expect(output).toContain("Stopped: 1 added, 2 not.");
+		expect(output).toContain("Stopped: 1 done, 3 not.");
 	});
 
 	it("passes a name that looks like a command as one argument", async () => {
 		const name = "a; echo b";
 		const file = { ...wanted, teams: { [name]: { members: [], repositories: {} } } };
 		const { written } = await run({ typed: "example", file });
-		expect(written).toHaveLength(1);
-		expect(written[0]?.filter((arg) => arg.includes("echo"))).toEqual([`name=${name}`]);
+		expect(written.map((args) => args.filter((arg) => arg.includes("echo")))).toEqual([
+			[`name=${name}`],
+			[`orgs/example/teams/${name}/memberships/director`],
+		]);
+	});
+
+	it("leaves the first file of a brain without a difference in a new organization", async () => {
+		const file = buildFirstAccess({
+			organization: "example",
+			owner: "Director",
+			repositories: ["core"],
+		});
+		const answers = buildAnswers();
+		const teams = new Map<string, { members: Set<string>; roles: string[] }>();
+		/** Changes the organization as GitHub does: whoever creates a team is in it. */
+		const write = (method = "", path = "", fields: string[] = []): void => {
+			const slug = path.split("/")[3] ?? "";
+			if (method === "POST") {
+				const name = fields.find((field) => field.startsWith("name="))?.slice("name=".length) ?? "";
+				teams.set(name, { members: new Set(["Director"]), roles: [] });
+			} else if (method === "DELETE") {
+				teams.get(slug)?.members.clear();
+			} else {
+				const permission = fields.find((field) => field.startsWith("permission=")) ?? "";
+				const role = { push: "write", pull: "read" }[permission.slice("permission=".length)];
+				teams.get(slug)?.roles.push(`core ${role ?? "triage"}`);
+			}
+			answers["orgs/example/teams?per_page=100"] = [...teams.keys()].join("\n");
+			for (const [name, { members, roles }] of teams) {
+				answers[`orgs/example/teams/${name}/members?per_page=100`] = [...members].join("\n");
+				answers[`orgs/example/teams/${name}/repos?per_page=100`] = roles.join("\n");
+			}
+		};
+		const { complete, output } = await run({ typed: "example", file, answers, write });
+		expect(complete).toBe(true);
+		expect(output).toContain("removed  team-creator contributors/director");
+		expect(output).not.toContain("a person decides");
+		const published = readPublishedAccess(buildReader(answers), "example");
+		expect(published.teams.contributors?.repositories).toEqual({ core: "write" });
+		expect(listAccessDrift(file, published)).toEqual([]);
 	});
 
 	it("runs nothing for an extra, and says a person decides", async () => {
@@ -183,6 +237,6 @@ describe("applyAccessPlan", () => {
 		const { complete, commands, output } = await run({ typed: "example" });
 		expect(commands).toEqual(COMMANDS);
 		expect(complete).toBe(false);
-		expect(output).toContain("3 item(s) still to do.");
+		expect(output).toContain("4 item(s) still to do.");
 	});
 });

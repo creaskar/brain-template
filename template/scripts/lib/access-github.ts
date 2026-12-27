@@ -143,6 +143,7 @@ export function readPublishedAccess(runGh: GhRunner, organization: string): Publ
 	const outside = readOutside(runGh, organization, repositories);
 	const invited = readInvitations(runGh, organization);
 	return {
+		viewer: runGh(["api", "user", "--jq", ".login"]).trim(),
 		settings,
 		owners,
 		teams,
