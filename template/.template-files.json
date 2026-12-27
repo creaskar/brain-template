@@ -43,7 +43,7 @@
 		"scripts/lib/extensions.ts": "c7341f6c304c33d46110f97368bc7d0b123da4aa60d01410ecdeaeab01d5bee4",
 		"scripts/lib/generated.ts": "c84914623b0d56d357b9889b16baa54df2648e596f15957abc8d6d730985be28",
 		"scripts/lib/markdown.ts": "87bd17fbfab62a551204845c08abdd36153fd3319b94b1f9414d446317475c4d",
-		"scripts/lib/questions.ts": "4811b393eacded7954a0037be992d7cc19455104547a6de460e19ffede6f56ef",
+		"scripts/lib/questions.ts": "de0b5030c5271dd123e679dd814b02649685f0e55a232e4d2ba5162c7ffdebb1",
 		"scripts/lib/repository.ts": "a24e973689855698020cfc41442d0a0f7f389d65e3c1520ff65f3cdf23f691d0",
 		"scripts/lib/review.ts": "8542af7439bab5a9149ecfd1489b585a51eccb8a82ff61cd12092202f4bdd217",
 		"scripts/lib/schemas.ts": "4553f11461343d0adba0d097a9cea605fbe0b2c9ce46ccc3619b0dd2be364360",

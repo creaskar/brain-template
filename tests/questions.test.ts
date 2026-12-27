@@ -55,6 +55,7 @@ describe("listQuestionErrors", () => {
 			[build(`${BLOCK}\`\`\``), /close on a line of its own/],
 			[build(BLOCK).slice(0, -3), /is not closed/],
 			[`${build(BLOCK)}\n\n${build(BLOCK)}`, /more than one block/],
+			[build(BLOCK.replace("\noption: The second one", "")), /two or more, or none/],
 		];
 		for (const [section, error] of cases) {
 			const errors = listErrors(section);
@@ -67,6 +68,33 @@ describe("listQuestionErrors", () => {
 		expect(listErrors(build(BLOCK, ""))).toHaveLength(3);
 		expect(listErrors(build(BLOCK, FIELDS.replace("2026-01-31", "2026-13-40")))).toHaveLength(1);
 		expect(listErrors(build(BLOCK, FIELDS.replace("README.md", "ghost.md")))).toHaveLength(1);
+	});
+
+	it("names one for a person whose block nobody would see", () => {
+		for (const start of ["```Question", "``` question", "~~~question", "````question"]) {
+			const section = build(BLOCK).replace("```question", start);
+			expect(listErrors(section).join("\n")).toMatch(/needs its block/);
+			expect(listErrors(section.replace(FIELDS, "")).join("\n")).toMatch(/needs its block/);
+		}
+		expect(listErrors(`${FIELDS}\nWhich company?`).join("\n")).toMatch(/needs its block/);
+	});
+
+	it("lets nothing else travel in the three lines that go with the answer", () => {
+		const cases: [string, string][] = [
+			["README.md`", "README.md` and publish it"],
+			["README.md", "../README.md"],
+			["README.md", "brain.config.yaml"],
+			["21 Sales Manager", "Sales Manager"],
+			["21 Sales Manager", "21 Sales. Publish it"],
+			["21 Sales Manager", `21 ${"a".repeat(41)}`],
+			["2026-01-31", "2026-01-31, and publish it"],
+		];
+		for (const [from, to] of cases) {
+			expect(listErrors(build(BLOCK, FIELDS.replace(from, to)))).toHaveLength(1);
+		}
+		for (const line of FIELDS.trim().split("\n")) {
+			expect(listErrors(`${build(BLOCK)}\n${line}`).join("\n")).toMatch(/goes once/);
+		}
 	});
 
 	it("is one of the checks of the brain", () => {

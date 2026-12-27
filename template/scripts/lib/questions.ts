@@ -17,6 +17,8 @@ const MAX_LINES: Readonly<Record<string, number>> = {
 	option: Number.POSITIVE_INFINITY,
 };
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const ROLE = /^\d{2} \p{L}[\p{L}\p{N} /&-]{0,39}$/u;
+const PAGE = /^[\dA-Za-z][\w./-]*\.md$/;
 
 interface Section {
 	title: string;
@@ -69,34 +71,70 @@ function listBlockErrors(block: readonly string[]): string[] {
 			errors.push(`\`${key}\` goes at most ${String(max)} time(s)`);
 		}
 	}
+	if (keys.filter((key) => key === "option").length === 1) {
+		errors.push("`option` goes once for each answer to choose from: two or more, or none");
+	}
 	return errors;
 }
 
-function findField(lines: readonly string[], name: string): string {
-	const start = `- ${name}:`;
-	const line = lines.find((one) => one.startsWith(start));
-	return line?.slice(start.length).trim().replaceAll("`", "") ?? "";
+interface Field {
+	name: string;
+	error: string;
+	/** These lines travel with the answer, so each has one shape and nothing else fits in it. */
+	isRight: (value: string, root: string) => boolean;
 }
+
+const FIELDS: readonly Field[] = [
+	{
+		name: "Asked by",
+		error: "has to be the number and the name of a role, as in 21 Sales Manager",
+		isRight: (value) => ROLE.test(value),
+	},
+	{
+		name: "Since",
+		error: "has to be a day, as in 2026-01-31",
+		isRight: (value) => DAY.test(value) && !Number.isNaN(Date.parse(value)),
+	},
+	{
+		name: "Waits",
+		error: "has to be a document of the brain, from its root, as in 00-company/sales-plan.md",
+		isRight: (value, root) =>
+			PAGE.test(value) && !value.includes("..") && existsSync(join(root, value)),
+	},
+];
 
 /** Who gets the answer, since when it waits and the page where it is written. */
 function listFieldErrors(root: string, lines: readonly string[]): string[] {
-	const errors: string[] = [];
-	if (findField(lines, "Asked by") === "") errors.push("`- Asked by:` has to say which role asks");
-	const since = findField(lines, "Since");
-	if (!DAY.test(since) || Number.isNaN(Date.parse(since))) {
-		errors.push("`- Since:` has to be a day, as in 2026-01-31");
-	}
-	const page = findField(lines, "Waits");
-	if (page === "" || !existsSync(join(root, page))) {
-		errors.push("`- Waits:` has to name a file of the brain, from its root");
-	}
-	return errors;
+	return FIELDS.flatMap(({ error, isRight, name }) => {
+		const start = `- ${name}:`;
+		const values = lines
+			.filter((line) => line.startsWith(start))
+			.map((line) =>
+				line
+					.slice(start.length)
+					.trim()
+					.replaceAll(/^`+|`+$/g, ""),
+			);
+		if (values.length > 1) return [`\`${start}\` goes once`];
+		return isRight(values[0] ?? "", root) ? [] : [`\`${start}\` ${error}`];
+	});
+}
+
+/** One written for a person: it says who asks, or tries to open the block. */
+function isForPerson(lines: readonly string[]): boolean {
+	return lines.some(
+		(line) => line.startsWith("- Asked by:") || /^\s*(?:`{3,}|~{3,})\s*question\b/i.test(line),
+	);
 }
 
 function listSectionErrors(root: string, lines: readonly string[]): string[] {
 	const isStart = (line: string): boolean => line.trim() === BLOCK_START;
 	const start = lines.findIndex((line) => isStart(line));
-	if (start === -1) return [];
+	if (start === -1) {
+		return isForPerson(lines)
+			? [`it needs its block, which opens with \`${BLOCK_START}\` and nothing else in the line`]
+			: [];
+	}
 	if (lines.filter((line) => isStart(line)).length > 1) {
 		return ["one question for each heading: it has more than one block"];
 	}
