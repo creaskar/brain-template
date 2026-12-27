@@ -55,7 +55,7 @@ brain/
 ├── lint/                 # the lint rules Oxlint does not bring, for the scripts
 ├── schemas/              # JSON Schema of the configuration, the frontmatter and each data file
 ├── scripts/              # pnpm check, generate, review and repo:sync, in TypeScript
-├── .claude/commands/     # /brain-ingest, /brain-adr, /brain-review and /brain-ask
+├── .claude/commands/     # /brain-ingest, /brain-import, /brain-adr, /brain-review and /brain-ask
 ├── .github/              # CI (consistency, types, format and gitleaks) and CODEOWNERS
 ├── .copier-answers.yml   # the answers given at creation, read by copier update
 ├── .template-files.json  # the template's files as its version delivered them, for pnpm check
@@ -183,8 +183,8 @@ gh auth login
 
 The first hour with a new brain, from what the company already has to an agent that answers with it. The `/brain-*` commands are for Claude Code; any other agent can follow the same files in `.claude/commands/`.
 
-1. **Drop in what you already have.** Notes, the pitch, a wiki export, a meeting summary: as files in `inbox/`, raw.
-2. **Distill it.** `/brain-ingest` moves each fact to the folder it belongs to, as a `draft`, and writes down in `inbox/questions.md` what contradicts or is unclear.
+1. **Drop in what you already have.** Notes, the pitch, a wiki export, a meeting summary: copies of the files in `inbox/`, raw.
+2. **Import it.** `/brain-import` first writes a list of every fact, with what goes in, what is a question and what stays out, and waits for your yes. Then it writes the approved ones as `draft` pages, `pnpm check:import` compares them with the list, and the copies are deleted only when you say the brain is right. It also reads another brain that already holds the company's knowledge. From then on, for a note or a meeting, `/brain-ingest` does it in one go.
 3. **Review and confirm.** Answer `inbox/questions.md`, read the drafts and turn what is right into `status: active`: a decision only when a person approves it, a fact once it is checked against its source. What nobody knows yet stays a `draft`, with its question in `inbox/questions.md`.
 4. **List your products** in `20-product/catalog.yaml`, each with its status (`idea` to `live`). `pnpm generate` builds the table and the dependency diagram from it.
 5. **Record a decision.** `/brain-adr "Title of the decision"` creates the next numbered record in `70-decisions/`, with its context, alternatives and consequences.
