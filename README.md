@@ -77,10 +77,13 @@ Every folder opens with a README that says what it holds and what it does not. `
 flowchart LR
     T["brain-template"] -- "copier copy<br/>copier update" --> B
     subgraph B["Company brain"]
-        I["inbox/<br/>raw material"] -- "/brain-ingest" --> D["Folders<br/>status: draft"]
+        I["inbox/<br/>raw material"] -- "/brain-ingest<br/>a note, a meeting" --> D["Folders<br/>status: draft"]
+        I -- "/brain-import<br/>what already exists" --> Q["List of facts"]
+        Q -- "a person approves" --> D
         D -- "a person confirms" --> A["Folders<br/>status: active"]
         G["_generated/"]
     end
+    O["Another brain<br/>that has the company"] -- "/brain-import<br/>only reads it" --> Q
     R["Repositories"] -- "automation" --> G
     A --> P["People<br/>on GitHub"]
     A --> L["AI agents<br/>through llms.txt"]
@@ -88,7 +91,9 @@ flowchart LR
 ```
 
 - **The template** creates each brain and, later, brings it the new versions without touching its content.
-- **Knowledge comes in through `inbox/`**: `/brain-ingest` distills it into the folders as drafts, and nothing becomes `active` until a person confirms it.
+- **Knowledge comes in two ways**, always as drafts, and nothing becomes `active` until a person confirms it:
+  - **A note or a meeting:** `/brain-ingest` distills what is in `inbox/` in one go.
+  - **What the company already has,** in `inbox/` or in another brain: `/brain-import` writes a list of facts first, and copies only what a person approves. If it comes from another brain, its owner approves before the company does.
 - **People** read it on GitHub, **AI agents** start at `llms.txt` and open only what they need, and **repositories** reuse its files (brand tokens, the product catalog) and write what they say about themselves into `_generated/`.
 
 ## Visibility
