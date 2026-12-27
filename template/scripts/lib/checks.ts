@@ -14,6 +14,7 @@ import { listContractErrors } from "./contracts.ts";
 import { buildLanguageSelector, readBrainDocs, toLanguagePath, type BrainDoc } from "./docs.ts";
 import { listGeneratedFiles } from "./generated.ts";
 import { extractLinks, findFirstLine, isLocalLink, splitFrontmatter } from "./markdown.ts";
+import { listQuestionErrors } from "./questions.ts";
 import { listSchemaErrors } from "./schemas.ts";
 import { listWideTables } from "./tables.ts";
 import { listTemplateFileErrors } from "./template-files.ts";
@@ -344,6 +345,7 @@ export function runChecks(root: string): CheckResult[] {
 		},
 		{ name: "contracts", errors: listContractErrors(root) },
 		{ name: "access", errors: listAccessFileErrors(root) },
+		{ name: "questions", errors: listQuestionErrors(root) },
 		{ name: "template", errors: listTemplateFileErrors(root) },
 	];
 }
