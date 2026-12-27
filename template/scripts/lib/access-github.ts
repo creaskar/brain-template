@@ -8,9 +8,7 @@ import type {
 	PublishedOrganization,
 	RepositoryInvitation,
 } from "./access-plan.ts";
-
-/** Runs `gh` with those arguments and returns what it printed; throws when it fails. */
-export type GhRunner = (args: string[]) => string;
+import type { GhRunner } from "./gh.ts";
 
 /** One line per item of a paginated list, as `jq` prints it. */
 function listLines(runGh: GhRunner, path: string, jq: string): string[] {
