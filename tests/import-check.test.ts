@@ -5,6 +5,7 @@ import {
 	cpSync,
 	mkdirSync,
 	mkdtempSync,
+	readdirSync,
 	readFileSync,
 	renameSync,
 	rmSync,
@@ -17,6 +18,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { stringify } from "yaml";
 import { runImportCheck } from "../template/scripts/lib/import-check.ts";
 import { includesText } from "../template/scripts/lib/import-text.ts";
+import { hashFile } from "../template/scripts/lib/template-files.ts";
 import {
 	buildDoc,
 	buildImportItems,
@@ -27,6 +29,9 @@ import {
 	removeBrain,
 	writeFile,
 } from "./fixtures.ts";
+
+// Each test runs git dozens of times, which a busy computer does slowly.
+vi.setConfig({ testTimeout: 30_000 });
 
 /** The brain with its import done and nothing wrong: each test spoils a copy. */
 let imported: string;
@@ -112,6 +117,7 @@ describe("an import that matches its list", () => {
 		expect(notes).toMatch(/\d{4}-\d{2}-\d{2}, chore: start/);
 		expect(notes).toContain("1 moved, 1 asked, 1 left out.");
 		expect(notes).toContain("a sentence that nobody approved");
+		expect(notes).toContain("it has to be the last one before the import");
 	});
 
 	it("lets the catalog's page change only with the catalog", () => {
@@ -296,6 +302,66 @@ describe("what was left out", () => {
 		expect(listErrors()).toContain(commit);
 		git("tag", "-d", "v1");
 		expect(listErrors()).toBe("");
+	});
+
+	it("is not looked for in the template's own files, unless they or their record changed", () => {
+		const program = "scripts/lib/import-figures.ts";
+		const leaveMargin = () => {
+			const [move, ask, leave] = buildImportItems();
+			writeList({ items: [move, ask, { ...leave, never: ["42%"] }] });
+		};
+		const found = `item 3: ${program} has a text that was left out`;
+		expect(readFileSync(join(root, program), "utf8")).toContain("42%");
+		leaveMargin();
+		expect(listErrors()).toBe("");
+
+		append(".template-files.json", "\n");
+		expect(listErrors()).toContain(found);
+		git("checkout", "-q", "--", ".template-files.json");
+		append(program, "// x\n");
+		expect(listErrors()).toContain(found);
+		git("add", program);
+		writeFileSync(
+			join(root, program),
+			execFileSync("git", ["-C", root, "show", `HEAD:${program}`]),
+		);
+		expect(listErrors()).toContain("a file that git has for the next commit has a text");
+		// An edit from before the import is no longer what the template delivered.
+		append(program, "// x\n");
+		commitAll();
+		base = git("rev-parse", "HEAD");
+		leaveMargin();
+		expect(listErrors()).toContain(found);
+	});
+
+	it("has no example in the template's texts, which are searched as any page", () => {
+		const template = join(import.meta.dirname, "..", "template");
+		const texts = readdirSync(template, { recursive: true, encoding: "utf8" }).filter(
+			(rel) => /\.(?:md|jinja)$/.test(rel) && !rel.includes("node_modules"),
+		);
+		expect(texts.length).toBeGreaterThan(10);
+		const withFigure = texts.filter((rel) =>
+			/\d\s?(?:%|\p{Sc}|EUR|USD)|\p{Sc}\s?\d|\d:\d\d/u.test(
+				readFileSync(join(template, rel), "utf8"),
+			),
+		);
+		expect(withFigure).toEqual([]);
+	});
+
+	it("is found in a copy of a template's file, and in a page that the record names", () => {
+		const [move, ask, leave] = buildImportItems();
+		const items = [move, ask, { ...leave, never: ["42%"] }];
+		cpSync(join(root, "scripts/lib/import-figures.ts"), join(root, "00-company/copy.ts"));
+		writeFile(root, "00-company/x.md", "42%\n");
+		const record = join(root, ".template-files.json");
+		const { files } = JSON.parse(readFileSync(record, "utf8")) as { files: Record<string, string> };
+		files["00-company/x.md"] = hashFile(join(root, "00-company/x.md"));
+		writeFileSync(record, JSON.stringify({ files }));
+		commitAll();
+		writeList({ base: git("rev-parse", "HEAD"), items });
+		const errors = listErrors();
+		expect(errors).toContain("item 3: 00-company/copy.ts has a text that was left out");
+		expect(errors).toContain("item 3: 00-company/x.md has a text that was left out");
 	});
 
 	it("is found in what a merge changed by itself", () => {

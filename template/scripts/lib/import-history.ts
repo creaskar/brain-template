@@ -151,12 +151,17 @@ function readObjects(git: GitReader, oids: readonly string[]): WrittenText[] {
 
 /**
  * All that was written after `base` in any branch or tag, also in a merge and also if it was removed
- * later, and what is prepared to be committed.
+ * later, and what is prepared to be committed, but for the files in `skipped`.
  */
-export function readWrittenTexts(git: GitReader, base: string): WrittenText[] {
+export function readWrittenTexts(
+	git: GitReader,
+	base: string,
+	skipped: ReadonlySet<string>,
+): WrittenText[] {
 	const since = git(["rev-list", "--objects", "--no-object-names", "--all", "HEAD", "--not", base]);
 	const staged = splitNul(git(["ls-files", "-z", "--stage"])).flatMap((line) => {
 		const [mode, oid] = line.split(" ");
+		if (skipped.has(line.slice(line.indexOf("\t") + 1))) return [];
 		// 160000 is another repository: its commit is not in this one.
 		return oid && mode !== "160000" ? [oid] : [];
 	});

@@ -120,6 +120,16 @@ function isManagedPath(rel: string): boolean {
 	return MANAGED_PATHS.some((path) => rel === path || rel.startsWith(`${path}/`));
 }
 
+/** The managed files that are still as this template delivered them; none without its record. */
+export function listDeliveredFiles(root: string): string[] {
+	const record = join(root, TEMPLATE_FILES);
+	if (!existsSync(record)) return [];
+	return Object.entries(readHashes(record)).flatMap(([rel, hash]) => {
+		const file = join(root, rel);
+		return isManagedPath(rel) && existsSync(file) && hashFile(file) === hash ? [rel] : [];
+	});
+}
+
 /** Whether the template of `key` may deliver `rel`: outside what this one manages, or in its slots. */
 function canOtherTemplateDeliver(key: string, rel: string): boolean {
 	return !isManagedPath(rel) || isOtherTemplateSlot(key, rel);

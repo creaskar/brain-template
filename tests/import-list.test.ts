@@ -165,6 +165,14 @@ describe("how a text is found", () => {
 		["555 0100", "555 = 0100"],
 		["555.01.00", "555-01-00"],
 		["Café Boreal", "Caf&eacute; Boreal"],
+		["90 EUR", "EUR 90"],
+		["90 EUR", "90,00 EUR"],
+		["Rye 700", "rye-700"],
+		["Rye 700", "Rye 700.50"],
+		["server 10.0.0", "server 10.0.0.5"],
+		["0100 199 mobile", "555.0100.199 mobile"],
+		["R&D 2026", "r-d-2026"],
+		["42% margin", "42-margin"],
 	])("takes %s for left out if a page says %s", (part, text) => {
 		expect(includesText(`It says ${text}, since 2026.`, part)).toBe(true);
 	});
@@ -186,6 +194,15 @@ describe("how a text is found", () => {
 		["1200", "11200"],
 		["42", "3.42"],
 		["555 0100", "555 01001"],
+		["90 EUR", "2.90 EUR"],
+		["90 EUR", "2,90 EUR"],
+		["90 EUR", "190 EUR"],
+		["90 EUR", "EUR 2.90"],
+		["90 EUR", "EUR 90.50"],
+		["42 percent", "142 percent"],
+		["42 percent", "1.42 percent"],
+		["42% margin", "1.42% margin"],
+		["Rye 700", "Rye 7000"],
 	])("does not take %s for left out if a page says %s", (part, text) => {
 		expect(includesText(`It says ${text}, since 2026.`, part)).toBe(false);
 	});

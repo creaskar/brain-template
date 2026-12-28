@@ -94,21 +94,29 @@ function toWords(text: string): string {
 	return ` ${text.replaceAll(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
 }
 
+/** The same, without cutting a figure at its dot or comma: «2.90 EUR» does not have «90 EUR». */
+function toWordsAndFigures(text: string): string {
+	return ` ${text.replaceAll(/(?:(?<!\d)[.,]|[.,](?!\d)|[^\p{L}\p{N}.,])+/gu, " ").trim()} `;
+}
+
 /** Says whether a text has a part, reading the text once for all the parts. */
 export function createTextFinder(text: string): (part: string) => boolean {
 	const plain = stripAccents(text);
 	const words = toWords(plain);
+	const wordsAndFigures = toWordsAndFigures(plain);
 	return (part) => {
 		const wanted = stripAccents(part);
 		const figure = toFigurePattern(wanted);
-		if (figure?.test(plain)) return true;
+		// A figure is not searched as it is written: «42 percent» is in «142 percent», another figure.
+		if (figure === null ? plain.includes(wanted) : figure.test(plain)) return true;
 		const isFigureAlone = figure !== null && !/\p{L}/u.test(wanted);
 		// Its words do not have its sign, and «42» is not «42%».
 		if (isFigureAlone && /[\p{Sc}%]/u.test(wanted)) return false;
-		// «42» is in «142», which is another figure.
-		if (!isFigureAlone && plain.includes(wanted)) return true;
-		const wantedWords = toWords(wanted);
-		return wantedWords.trim().length >= FEWEST_WORD_CHARACTERS && words.includes(wantedWords);
+		const hasFigureInWords = figure !== null && !isFigureAlone;
+		const [within, wantedWords] = hasFigureInWords
+			? [wordsAndFigures, toWordsAndFigures(wanted)]
+			: [words, toWords(wanted)];
+		return wantedWords.trim().length >= FEWEST_WORD_CHARACTERS && within.includes(wantedWords);
 	};
 }
 

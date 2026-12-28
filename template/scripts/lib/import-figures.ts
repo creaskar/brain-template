@@ -30,22 +30,34 @@ function countDigits(text: string): number {
 	return text.replaceAll(/\D/g, "").length;
 }
 
-/** What cannot go before a figure and after it. Without a sign, a dot may join it to its prefix. */
-function findLimits(number: string, hasSign: boolean): [before: string, after: string] {
-	if (hasSign || countDigits(number) < LONG_FIGURE) {
-		return [String.raw`(?<!\d|\d[.,])`, String.raw`(?!\d|[.,]\d)`];
-	}
-	return [countDigits(number) < PHONE ? String.raw`(?<!\d)` : "", String.raw`(?!\d)`];
+/** What says what a figure is: a currency or another sign, only words, or nothing. */
+type FigureUnit = "sign" | "words" | "none";
+
+function resolveFigureUnit(tokens: readonly string[]): FigureUnit {
+	if (tokens.length === 1) return "none";
+	if (!tokens.some((token) => isWord(token))) return "sign";
+	return tokens.some((token) => token === "%" || isCurrency(token)) ? "sign" : "words";
 }
 
-function toNumberPattern(number: string, hasSign: boolean): string {
+/** What cannot go before a figure and after it. Without a sign, a dot may join it to its prefix. */
+function findLimits(number: string, unit: FigureUnit): [before: string, after: string] {
+	const digits = countDigits(number);
+	const [before, after] = [String.raw`(?<!\d|\d[.,])`, String.raw`(?!\d|[.,]\d)`];
+	if (unit === "sign") return [before, after];
+	// «42 percent» is not in «1.42 percent», and «server 10.0.0» is in «server 10.0.0.5».
+	if (unit === "words") return [digits < PHONE ? before : "", String.raw`(?!\d)`];
+	if (digits < LONG_FIGURE) return [before, after];
+	return [digits < PHONE ? String.raw`(?<!\d)` : "", String.raw`(?!\d)`];
+}
+
+function toNumberPattern(number: string, unit: FigureUnit): string {
 	const [whole = "", decimals] = number.split(DECIMALS);
 	const isLong = countDigits(whole) >= LONG_FIGURE;
 	const pattern = whole
 		.split(/\D+/)
 		.map((digits) => (isLong ? digits.split("").join(INSIDE) : digits))
 		.join(ANY_SEPARATOR);
-	const [before, after] = findLimits(number, hasSign);
+	const [before, after] = findLimits(number, unit);
 	return before + pattern + (decimals === undefined ? NO_CENTS : `[.,]${decimals}`) + after;
 }
 
@@ -53,9 +65,10 @@ function toNumberPattern(number: string, hasSign: boolean): string {
 export function toFigurePattern(text: string): RegExp | null {
 	if (!/\d/.test(text)) return null;
 	const tokens = text.match(TOKENS) ?? [];
+	const unit = resolveFigureUnit(tokens);
 	const toPattern = (token: string) =>
 		isNumber(token)
-			? toNumberPattern(token, tokens.length > 1)
+			? toNumberPattern(token, unit)
 			: token.replaceAll(/[$^|?[\]{}]/g, String.raw`\$&`);
 	const patterns: string[] = [];
 	for (let index = 0; index < tokens.length; index += 1) {

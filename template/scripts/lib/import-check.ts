@@ -26,6 +26,7 @@ import {
 import { createTextFinder, describePath, includesText, statesFact } from "./import-text.ts";
 import { splitFrontmatter } from "./markdown.ts";
 import { QUESTIONS_FILE } from "./questions.ts";
+import { listDeliveredFiles, TEMPLATE_FILES } from "./template-files.ts";
 
 export interface ImportCheck {
 	errors: string[];
@@ -47,6 +48,7 @@ const CATALOG_PAGE = /^20-product\/README(?:\.[a-z]{2})?\.md$/;
 
 const UNSEEN = [
 	"It cannot see, so a person has to read for it:",
+	"  - what changed before that commit: it has to be the last one before the import",
 	"  - a sentence that nobody approved, inside a file that an import changes",
 	"  - a page of the other brain that is in no item of the list",
 	"  - a text inside an image, a PDF or a compressed file",
@@ -134,20 +136,38 @@ interface Place {
 	includes: (part: string) => boolean;
 }
 
+/**
+ * The template's own programs and settings, whose examples have figures that no import brought. Only
+ * if neither the file nor the record that vouches for it changed since `base`.
+ */
+function listTemplateFiles(root: string, changed: ReadonlySet<string>): Set<string> {
+	if (changed.has(TEMPLATE_FILES)) return new Set();
+	return new Set(listDeliveredFiles(root).filter((rel) => !changed.has(rel)));
+}
+
+interface PlacesInput {
+	base: string;
+	files: readonly string[];
+	/** Files whose content is not read; their names are. */
+	skipped: ReadonlySet<string>;
+	show: Shower;
+}
+
 /** Where a text that was left out could be, with the name each place has in a message. */
 function listPlaces(
 	root: string,
 	git: GitReader,
-	{ base, files, show }: { base: string; files: readonly string[]; show: Shower },
+	{ base, files, skipped, show }: PlacesInput,
 ): Place[] {
 	const inFolder = files.flatMap((rel): Place[] => {
 		const path = join(root, rel);
 		const named = { name: show(rel), includes: createTextFinder(rel) };
+		if (skipped.has(rel)) return [named];
 		// Removed from the folder, and still in the last commit.
 		if (!lstatSync(path, { throwIfNoEntry: false })) return [named];
 		return [named, { name: show(rel), includes: createTextFinder(readFile(path)) }];
 	});
-	const written = readWrittenTexts(git, base).map((one): Place => ({
+	const written = readWrittenTexts(git, base, skipped).map((one): Place => ({
 		get name() {
 			const id = findCommit(git, base, one);
 			if (id === null) return "a file that git has for the next commit";
@@ -204,11 +224,12 @@ function compareWithList(root: string, list: ImportList): ImportCheck {
 	const show: Shower = (path) => describePath(path, leftOut);
 	const changed = listChangedFiles(git, base);
 	const files = listFiles(git);
+	const skipped = listTemplateFiles(root, changed);
 	return {
 		errors: [
 			...listMaterialErrors(root, items, new Set(files), show),
 			...items.flatMap((item) => listFactErrors(root, item, changed, show)),
-			...listLeftOutErrors(items, listPlaces(root, git, { base, files, show })),
+			...listLeftOutErrors(items, listPlaces(root, git, { base, files, skipped, show })),
 			...listUnapprovedErrors(items, changed, show),
 		],
 		notes: describeResult(git, list, leftOut),
