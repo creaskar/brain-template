@@ -2,7 +2,7 @@
 
 Every release of the template, newest first. Versions follow [semantic versioning](https://semver.org/): a major version may break a brain, and says how to upgrade. `schema_version` changes only when the shape of `brain.config.yaml` changes, and then the release ships its migration.
 
-## 2.7.0 (unreleased)
+## 2.7.0 (2026-12-28)
 
 - **A brain's scripts are linted with Oxlint, in about a second**, and ESLint is gone. `oxlint.config.ts` takes the place of `eslint.config.mjs`, with the same strict rules for TypeScript and SonarJS's recommended profile. SonarJS's rules that ask for types would be silent inside Oxlint: `lint/sonar-way.mjs` turns them off and says who does the job of each one, and `lint/` brings the ones nobody else had, with the shape of the names. An exception that does not give its reason fails.
 - **A brain waits 24 hours before it installs a new version of a package**: `pnpm-workspace.yaml` comes with `minimumReleaseAge: 1440`, and `pnpm install` fails when the lockfile brings a younger one. pnpm waits by default, but only a written value is strict. `pnpm check` compares the file with the template's, like `package.json`.
