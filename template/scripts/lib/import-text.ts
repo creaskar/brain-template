@@ -4,8 +4,15 @@
 import { posix } from "node:path";
 import { toFigurePattern } from "./import-figures.ts";
 
-/** Characters that nobody sees and that would cut a text in two. */
-const INVISIBLE = /[\u{AD}\u{200B}-\u{200D}\u{2060}\u{FEFF}]/gu;
+/**
+ * Characters that nobody sees and that would cut a text in two. The first one is between the letters
+ * of a text in UTF-16 that has no mark to say so.
+ */
+const INVISIBLE = /[\0\u{AD}\u{200B}-\u{200F}\u{202A}-\u{202E}\u{2060}-\u{2069}\u{FEFF}]/gu;
+const HTML_TAG = /<\/?[a-z][^<>]*>/gi;
+/** A character as a link writes it, «caf%C3%A9», and as JSON does, «caf\u00e9». */
+const LINK_ESCAPES = /(?:%[\da-f]{2})+/gi;
+const JSON_ESCAPE = /\\u([\da-f]{4})/gi;
 
 /** Without its signs, a shorter text would be in too many places: «C++» is not «c». */
 const FEWEST_WORD_CHARACTERS = 6;
@@ -43,7 +50,7 @@ const ENTITIES = new Map(
 	}),
 );
 const ENTITY =
-	/&(?:#(\d{1,7})|#x([\da-f]{1,6})|([a-z])(acute|grave|circ|tilde|uml|cedil)|([a-z]+));/gi;
+	/&(?:#(\d{1,7})|#x([\da-f]{1,6})|([a-z])(acute|grave|circ|tilde|uml|cedil|ring)|([a-z]+));/gi;
 const MARKS = new Map(
 	Object.entries({
 		acute: "\u{301}",
@@ -52,6 +59,7 @@ const MARKS = new Map(
 		tilde: "\u{303}",
 		uml: "\u{308}",
 		cedil: "\u{327}",
+		ring: "\u{30A}",
 	}),
 );
 const LAST_CHARACTER = 0x10_ff_ff;
@@ -99,24 +107,43 @@ function toWordsAndFigures(text: string): string {
 	return ` ${text.replaceAll(/(?:(?<!\d)[.,]|[.,](?!\d)|[^\p{L}\p{N}.,])+/gu, " ").trim()} `;
 }
 
+function decodeEscapes(text: string): string {
+	return text
+		.replaceAll(LINK_ESCAPES, (escapes) =>
+			// Bytes that are not UTF-8 come out as a character that is in no text.
+			new TextDecoder().decode(Buffer.from(escapes.replaceAll("%", ""), "hex")),
+		)
+		.replaceAll(JSON_ESCAPE, (_, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16)));
+}
+
 /** Says whether a text has a part, reading the text once for all the parts. */
 export function createTextFinder(text: string): (part: string) => boolean {
+	// As it is written, as a page shows it, and as a link or a data file means it.
+	const readings = new Set([text, text.replaceAll(HTML_TAG, ""), decodeEscapes(text)]);
+	const finders = [...readings].map((reading) => createReadingFinder(reading));
+	return (part) => finders.some((includes) => includes(part));
+}
+
+function createReadingFinder(text: string): (part: string) => boolean {
 	const plain = stripAccents(text);
 	const words = toWords(plain);
 	const wordsAndFigures = toWordsAndFigures(plain);
 	return (part) => {
 		const wanted = stripAccents(part);
 		const figure = toFigurePattern(wanted);
-		// A figure is not searched as it is written: «42 percent» is in «142 percent», another figure.
-		if (figure === null ? plain.includes(wanted) : figure.test(plain)) return true;
+		if (figure?.test(plain)) return true;
+		// «42 percent» is in «142 percent», another figure, but a password is never part of another.
+		const isLiteral = figure === null || /\p{L}\d/u.test(wanted);
+		if (isLiteral && plain.includes(wanted)) return true;
 		const isFigureAlone = figure !== null && !/\p{L}/u.test(wanted);
 		// Its words do not have its sign, and «42» is not «42%».
 		if (isFigureAlone && /[\p{Sc}%]/u.test(wanted)) return false;
-		const hasFigureInWords = figure !== null && !isFigureAlone;
-		const [within, wantedWords] = hasFigureInWords
-			? [wordsAndFigures, toWordsAndFigures(wanted)]
-			: [words, toWords(wanted)];
-		return wantedWords.trim().length >= FEWEST_WORD_CHARACTERS && within.includes(wantedWords);
+		const wantedWords = toWords(wanted);
+		if (wantedWords.trim().length < FEWEST_WORD_CHARACTERS) return false;
+		// The name of a file has «5.20» as «5-20», and one with a dot of its own is looked for so.
+		const isWhole = figure === null || isFigureAlone || /\d[.,]\d/.test(wanted);
+		if (isWhole && words.includes(wantedWords)) return true;
+		return wordsAndFigures.includes(toWordsAndFigures(wanted));
 	};
 }
 

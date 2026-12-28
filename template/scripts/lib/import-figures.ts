@@ -3,7 +3,7 @@
 // but a phone number is also found after its prefix.
 
 /** Spaces and signs that only separate. A currency or a «%» is not one: it says what a figure is. */
-const SEPARATOR = String.raw`\s.,:;/|+()[\]"'‘’“”«»·•*_\x60~\\\p{Pd}`;
+const SEPARATOR = String.raw`\s=<>.,:;/|+()[\]"'‘’“”«»·•*_\x60~\\\p{Pd}`;
 const ANY_SEPARATOR = `[${SEPARATOR}]*`;
 /** What can cut a long figure that was written whole. A dot or a comma, only before a thousand. */
 const INSIDE = String.raw`(?:[\s()'’*_\x60~\p{Pd}]|[.,](?=\d{3}(?!\d)))*`;
@@ -51,13 +51,19 @@ function findLimits(number: string, unit: FigureUnit): [before: string, after: s
 }
 
 function toNumberPattern(number: string, unit: FigureUnit): string {
-	const [whole = "", decimals] = number.split(DECIMALS);
+	const [before, after] = findLimits(number, unit);
+	if (unit !== "sign" && countDigits(number) >= PHONE) {
+		// Each country, and each person, cuts a phone number in other places.
+		return before + number.replaceAll(/\D/g, "").split("").join(ANY_SEPARATOR) + after;
+	}
+	const [whole = "", cents] = number.split(DECIMALS);
+	// «$1,200.00» is also «$1,200».
+	const decimals = unit === "sign" && /^0+$/.test(cents ?? "") ? undefined : cents;
 	const isLong = countDigits(whole) >= LONG_FIGURE;
 	const pattern = whole
 		.split(/\D+/)
 		.map((digits) => (isLong ? digits.split("").join(INSIDE) : digits))
 		.join(ANY_SEPARATOR);
-	const [before, after] = findLimits(number, unit);
 	return before + pattern + (decimals === undefined ? NO_CENTS : `[.,]${decimals}`) + after;
 }
 

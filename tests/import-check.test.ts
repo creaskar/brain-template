@@ -267,6 +267,7 @@ describe("what was left out", () => {
 		["UTF-16", Buffer.from("\u{FEFF}Café Boreal", "utf16le")],
 		["UTF-16 with its bytes the other way", Buffer.from("\u{FEFF}Café Boreal", "utf16le").swap16()],
 		["an old Windows editor", Buffer.from("Café Boreal", "latin1")],
+		["UTF-16 without its mark", Buffer.from("Café Boreal", "utf16le")],
 	])("is found in a page of %s", (_, content) => {
 		writeFileSync(join(root, "00-company/x.md"), content);
 		expect(listErrors()).toContain("item 3: 00-company/x.md has a text that was left out");
@@ -390,6 +391,13 @@ describe("what was left out", () => {
 		expect(errors).toContain("the name of a branch or a tag");
 	});
 
+	it("is found in a message that is not in UTF-8", () => {
+		const message = join(root, ".git/message");
+		writeFileSync(message, Buffer.from("docs: Café Boreal\n", "latin1"));
+		git("-c", "i18n.commitEncoding=ISO-8859-1", "commit", "-q", "--allow-empty", "-F", message);
+		expect(listErrors()).toContain("item 3: the message of the commit or tag");
+	});
+
 	it("is found in what is prepared to be committed", () => {
 		append(IMPORT_PAGE, `\n- ${IMPORT_SECRET}\n`);
 		git("add", IMPORT_PAGE);
@@ -426,6 +434,12 @@ describe("what was left out", () => {
 });
 
 describe("when the brain cannot be read whole", () => {
+	it.each(["--skip-worktree", "--assume-unchanged"])("fails with a file under %s", (flag) => {
+		git("update-index", flag, "brain.config.yaml");
+		append("brain.config.yaml", "# x\n");
+		expect(listErrors()).toContain("git was told not to look at the changes of a file");
+	});
+
 	// Windows takes a permission away in another way, and an administrator reads everything.
 	it.skipIf(process.platform === "win32" || process.getuid?.() === 0)(
 		"fails with a folder that it cannot open",

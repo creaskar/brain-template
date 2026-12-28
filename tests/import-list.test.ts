@@ -173,6 +173,22 @@ describe("how a text is found", () => {
 		["0100 199 mobile", "555.0100.199 mobile"],
 		["R&D 2026", "r-d-2026"],
 		["42% margin", "42-margin"],
+		["01.23.45.67.89", "0123456789"],
+		["5550100", "555.0100"],
+		["555 0100", "555.01.00"],
+		["$1,200.00", "$1,200"],
+		["90,00 EUR", "90 EUR"],
+		["5.20 EUR", "5-20-eur"],
+		["server 10.0.0", "server-10-0-0"],
+		["margin $1,200", "margin = $1200"],
+		["42%", "<b>42</b>%"],
+		["42%", "42\u{200E}%"],
+		["Café Boreal", "Café <b>Boreal</b>"],
+		["Café Boreal", "caf%C3%A9-boreal.md"],
+		["42 percent", "42%20percent"],
+		["Café Boreal", String.raw`Caf\u00e9 Boreal`],
+		["Ångström", "&Aring;ngstr&ouml;m"],
+		["9pass1234", "x-79pass12347"],
 	])("takes %s for left out if a page says %s", (part, text) => {
 		expect(includesText(`It says ${text}, since 2026.`, part)).toBe(true);
 	});
@@ -203,6 +219,9 @@ describe("how a text is found", () => {
 		["42 percent", "1.42 percent"],
 		["42% margin", "1.42% margin"],
 		["Rye 700", "Rye 7000"],
+		["5.20 EUR", "5.25 EUR"],
+		["art boreal", "artboreal"],
+		["7 smart boreal", "7 smartboreal"],
 	])("does not take %s for left out if a page says %s", (part, text) => {
 		expect(includesText(`It says ${text}, since 2026.`, part)).toBe(false);
 	});

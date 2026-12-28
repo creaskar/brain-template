@@ -53,6 +53,9 @@ const UNSEEN = [
 	"  - a page of the other brain that is in no item of the list",
 	"  - a text inside an image, a PDF or a compressed file",
 	"  - a text left out that is written with other words, or a phone number with another prefix",
+	"  - a text of fewer than six letters and figures, if a file name writes it with other signs",
+	"  - a text cut between the names of a folder and of its file, if both are gone",
+	"  - the template's own programs, while they are as it delivered them",
 	"  - the name and the address of who made each commit",
 ];
 

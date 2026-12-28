@@ -90,6 +90,10 @@ export function listFiles(git: GitReader): string[] {
 
 /** Every file that is not as it was in `base`, in the folder or prepared to be committed. */
 export function listChangedFiles(git: GitReader, base: string): Set<string> {
+	// It shows with «S» or a small letter each file whose changes git was told not to look at.
+	if (splitNul(git(["ls-files", "-z", "-v"])).some((line) => /^[Sa-z]/.test(line))) {
+		throw new UnreadableError("git was told not to look at the changes of a file");
+	}
 	const flags = ["-z", "--name-only", "--no-renames", "--no-relative", "--no-ext-diff"];
 	const compare = ["diff", ...flags, "--no-textconv", "--ignore-submodules=none"];
 	return new Set([
@@ -116,7 +120,7 @@ function readTreeNames(content: Buffer, idBytes: number): string[] {
 	let at = 0;
 	while (at < content.length) {
 		const end = content.indexOf(0, at);
-		names.push(content.toString("utf8", content.indexOf(0x20, at) + 1, end));
+		names.push(decodeText(content.subarray(content.indexOf(0x20, at) + 1, end)));
 		at = end + 1 + idBytes;
 	}
 	return names;
@@ -128,7 +132,7 @@ function toWrittenTexts(oid: string, type: string, content: Buffer): WrittenText
 		return readTreeNames(content, oid.length / 2).map((text) => ({ oid, kind: "file name", text }));
 	}
 	// The headers of a commit or a tag hold a signature, where a short text can appear by chance.
-	const text = content.toString("utf8");
+	const text = decodeText(content);
 	return [{ oid, kind: "message", text: text.slice(text.indexOf("\n\n") + 2) }];
 }
 
