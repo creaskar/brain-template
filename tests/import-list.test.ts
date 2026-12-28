@@ -150,7 +150,20 @@ describe("how a text is found", () => {
 		["42 percent", "42&nbsp;percent"],
 		["42 percent", "42 **percent**"],
 		["42 percent", "42&shy; per&#xAD;cent"],
+		["$1,200", "1,200 $"],
+		["1.200 €", "€1,200"],
+		["$1,200 a month", "1200$ a month"],
+		["EUR 1,200", "1.200 EUR"],
 		["555 0100", "(555)-01-00"],
+		["555 0100", "212.555.0100"],
+		["555 0100", "212-555-0100"],
+		["555 0100", "+12125550100"],
+		["1234 5678", "+52.55.1234.5678"],
+		["0100", "555.0100"],
+		["555 0100", "555–0100"],
+		["555 0100", "555 | 0100"],
+		["555 0100", "555 = 0100"],
+		["555.01.00", "555-01-00"],
 		["Café Boreal", "Caf&eacute; Boreal"],
 	])("takes %s for left out if a page says %s", (part, text) => {
 		expect(includesText(`It says ${text}, since 2026.`, part)).toBe(true);
@@ -168,6 +181,10 @@ describe("how a text is found", () => {
 		["$1,200", "$1,200.50"],
 		["$1,200", "$11,200"],
 		["$1,200", "1200 loaves"],
+		["$1,200", "11,200 $"],
+		["$1,200", "3.1,200 $"],
+		["1200", "11200"],
+		["42", "3.42"],
 		["555 0100", "555 01001"],
 	])("does not take %s for left out if a page says %s", (part, text) => {
 		expect(includesText(`It says ${text}, since 2026.`, part)).toBe(false);

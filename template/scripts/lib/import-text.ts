@@ -102,9 +102,11 @@ export function createTextFinder(text: string): (part: string) => boolean {
 		const wanted = stripAccents(part);
 		const figure = toFigurePattern(wanted);
 		if (figure?.test(plain)) return true;
-		// Of a figure alone, any other form is another figure: «142%» is not «42%».
-		if (figure && !/\p{L}/u.test(wanted)) return false;
-		if (plain.includes(wanted)) return true;
+		const isFigureAlone = figure !== null && !/\p{L}/u.test(wanted);
+		// Its words do not have its sign, and «42» is not «42%».
+		if (isFigureAlone && /[\p{Sc}%]/u.test(wanted)) return false;
+		// «42» is in «142», which is another figure.
+		if (!isFigureAlone && plain.includes(wanted)) return true;
 		const wantedWords = toWords(wanted);
 		return wantedWords.trim().length >= FEWEST_WORD_CHARACTERS && words.includes(wantedWords);
 	};
