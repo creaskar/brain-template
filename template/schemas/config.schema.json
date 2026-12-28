@@ -59,6 +59,27 @@
 				}
 			}
 		},
+		"brand": {
+			"description": "What a document of the company is made with. Optional: without it, a document has neutral colors and no logo.",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["main", "accent"],
+			"properties": {
+				"main": {
+					"description": "The background of a cover and the color of the titles: one that white text is read on.",
+					"$ref": "#/$defs/color"
+				},
+				"accent": {
+					"description": "The color of links and details, read on white.",
+					"$ref": "#/$defs/color"
+				},
+				"logo": {
+					"description": "The version for the main color as its background, up to 512 KB. Not an SVG: it can carry code.",
+					"type": "string",
+					"pattern": "^10-brand/([A-Za-z0-9][A-Za-z0-9._-]*/)*[A-Za-z0-9][A-Za-z0-9._-]*\\.(png|jpe?g|webp)$"
+				}
+			}
+		},
 		"folders": {
 			"description": "Each top-level folder with the most open visibility a document in it may have.",
 			"type": "object",
@@ -72,5 +93,8 @@
 				}
 			}
 		}
+	},
+	"$defs": {
+		"color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
 	}
 }

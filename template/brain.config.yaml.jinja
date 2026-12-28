@@ -13,6 +13,12 @@ owners: [{% for owner in owners.split() %}{{ quote(owner) }}{% if not loop.last 
 repository:
   description: {{ quote(company_name ~ "'s company context: brand, products, architecture decisions and operations, for people and AI agents.") }}
   topics: [adr, ai-agents, documentation, knowledge-base, llms-txt, markdown]
+# What a document of the company is made with, such as a report saved as a PDF. Optional: take the # away.
+# If `10-brand/tokens/colors.tokens.json` exists, both colors are of it. The logo is seen on `main`.
+# brand:
+#   main: "#1c2740"
+#   accent: "#2b5c8a"
+#   logo: 10-brand/logos/logo-on-dark.png
 # The most open visibility that a document in each folder can have.
 folders:
   00-company: { visibility: internal }

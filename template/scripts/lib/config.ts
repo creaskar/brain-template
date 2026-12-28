@@ -12,6 +12,14 @@ export interface RepositoryPresentation {
 	topics: string[];
 }
 
+/** The colors, `#1c2740`, and the logo that a document of the company is made with. */
+export interface Brand {
+	main: string;
+	accent: string;
+	/** For the main color as its background: a path of the brain. */
+	logo?: string;
+}
+
 export interface BrainConfig {
 	schema_version: number;
 	slug: string;
@@ -21,6 +29,7 @@ export interface BrainConfig {
 	languages: string[];
 	owners: string[];
 	repository: RepositoryPresentation;
+	brand?: Brand;
 	folders: Record<string, { visibility: Visibility }>;
 }
 
