@@ -54,7 +54,7 @@ brain/
 ├── _generated/           # what each repository says about itself, written by automation
 ├── lint/                 # the lint rules Oxlint does not bring, for the scripts
 ├── schemas/              # JSON Schema of the configuration, the frontmatter and each data file
-├── scripts/              # pnpm check, generate, review and repo:sync, in TypeScript
+├── scripts/              # pnpm check, check:import, generate, review and repo:sync, in TypeScript
 ├── .claude/commands/     # /brain-ingest, /brain-import, /brain-adr, /brain-review and /brain-ask
 ├── .github/              # CI (consistency, types, format and gitleaks) and CODEOWNERS
 ├── .copier-answers.yml   # the answers given at creation, read by copier update

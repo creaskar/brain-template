@@ -8,6 +8,7 @@
 	},
 	"scripts": {
 		"check": "node scripts/check.ts",
+		"check:import": "node scripts/check-import.ts",
 		"generate": "node scripts/generate.ts",
 		"review": "node scripts/review.ts",
 		"repo:sync": "node scripts/repo-sync.ts",

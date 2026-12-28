@@ -138,6 +138,42 @@ export function buildDoc(fields: Record<string, string> = {}, body = "Body.\n"):
 	return `---\n${lines.join("\n")}\n---\n\n${body}`;
 }
 
+export const IMPORT_PAGE = "50-operations/orders.md";
+export const IMPORT_SECRET = "42 percent";
+export const IMPORT_OTHER_CLIENT = "Cafe Boreal";
+
+type ImportFields = Record<string, unknown>;
+
+/** The items of a list of `/brain-import`: one that moves, one that asks and one left out. */
+export function buildImportItems(): [ImportFields, ImportFields, ImportFields] {
+	return [
+		{
+			id: 1,
+			from: ["inbox/notes/how-we-work.md"],
+			fact: "Orders close at 16:00.",
+			decision: "move",
+			to: IMPORT_PAGE,
+			find: ["close at 16:00", "20"],
+		},
+		{
+			id: 2,
+			from: ["inbox/notes/how-we-work.md"],
+			fact: "Who approves an order.",
+			decision: "ask",
+			find: ["who approves an order"],
+		},
+		{
+			id: 3,
+			from: ["../agency/60-clients/example.md"],
+			fact: "What the agency earns.",
+			decision: "leave",
+			reason: "the agency keeps it for itself",
+			owner_only: true,
+			never: [IMPORT_SECRET, IMPORT_OTHER_CLIENT],
+		},
+	];
+}
+
 export function removeBrain(root: string): void {
 	rmSync(root, { recursive: true, force: true });
 }
