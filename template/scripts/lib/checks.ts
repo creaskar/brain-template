@@ -10,6 +10,7 @@ import {
 	type Catalog,
 } from "./catalog.ts";
 import { listAccessFileErrors } from "./access.ts";
+import { listBrandErrors } from "./brand.ts";
 import { listContractErrors } from "./contracts.ts";
 import { buildLanguageSelector, readBrainDocs, toLanguagePath, type BrainDoc } from "./docs.ts";
 import { listExpensesErrors } from "./expenses.ts";
@@ -333,6 +334,7 @@ export function runChecks(root: string): CheckResult[] {
 	return [
 		{ name: "config", errors: [] },
 		{ name: "folders", errors: listFolderErrors(root, config) },
+		{ name: "brand", errors: listBrandErrors(root, config) },
 		{ name: "frontmatter", errors: listFrontmatterErrors(root, config, docs) },
 		{ name: "languages", errors: listLanguageErrors(config, docs) },
 		{ name: "links", errors: listLinkErrors(root, docs) },
