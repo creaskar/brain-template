@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { stringify } from "yaml";
 import { isPage, parseImportList } from "../template/scripts/lib/import-list.ts";
-import { describePath, includesText, statesFact } from "../template/scripts/lib/import-text.ts";
+import {
+	describePath,
+	includesText,
+	normalizeText,
+	statesFact,
+} from "../template/scripts/lib/import-text.ts";
 import { buildImportItems, IMPORT_PAGE, IMPORT_SECRET } from "./fixtures.ts";
 
 type Fields = Record<string, unknown>;
@@ -128,6 +133,49 @@ describe("how a text is found", () => {
 		expect(includesText("From 42 loaves.", "42%")).toBe(false);
 		expect(includesText("Smart Boreal", "art boreal")).toBe(true);
 		expect(includesText("Smart-Boreal", "art boreal")).toBe(false);
+	});
+
+	it.each([
+		["42%", "42 %"],
+		["42%", "42&nbsp;%"],
+		["42%", "**42** %"],
+		["42 %", "42&percnt;"],
+		["$1,200", "$ 1,200"],
+		["$1,200", "$1200"],
+		["$1,200", "$1.200,00"],
+		["$1200", "$1 200"],
+		["1.200 €", "1200&#8364;"],
+		["5,20 €", "5.20 €"],
+		["90 EUR an hour", "90EUR an hour"],
+		["42 percent", "42&nbsp;percent"],
+		["42 percent", "42 **percent**"],
+		["42 percent", "42&shy; per&#xAD;cent"],
+		["555 0100", "(555)-01-00"],
+		["Café Boreal", "Caf&eacute; Boreal"],
+	])("takes %s for left out if a page says %s", (part, text) => {
+		expect(includesText(`It says ${text}, since 2026.`, part)).toBe(true);
+	});
+
+	it.each([
+		["42%", "142 %"],
+		["42%", "142%"],
+		["42%", "3.42 %"],
+		["42%", "4.2 %"],
+		["42%", "4 2%"],
+		["42%", "42 loaves"],
+		["4.2%", "42%"],
+		["$1,200", "$1,200,500"],
+		["$1,200", "$1,200.50"],
+		["$1,200", "$11,200"],
+		["$1,200", "1200 loaves"],
+		["555 0100", "555 01001"],
+	])("does not take %s for left out if a page says %s", (part, text) => {
+		expect(includesText(`It says ${text}, since 2026.`, part)).toBe(false);
+	});
+
+	it("leaves an entity that it does not know, or that is no character", () => {
+		const text = "&unknown; &constructor; &#9999999;";
+		expect(normalizeText(text)).toBe(text);
 	});
 
 	it("names a path by the folder that does not hold what was left out", () => {
