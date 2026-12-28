@@ -50,7 +50,7 @@ const UNSEEN = [
 	"  - a sentence that nobody approved, inside a file that an import changes",
 	"  - a page of the other brain that is in no item of the list",
 	"  - a text inside an image, a PDF or a compressed file",
-	"  - a text left out that is written with other words",
+	"  - a text left out that is written with other words, or a phone number with another prefix",
 	"  - the name and the address of who made each commit",
 ];
 
